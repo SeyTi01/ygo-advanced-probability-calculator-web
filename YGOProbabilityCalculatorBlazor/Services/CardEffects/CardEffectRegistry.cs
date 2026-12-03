@@ -64,7 +64,8 @@ public sealed class CardEffectRegistry {
         new DarklordIxchelEffect(), new TraptantalizingTuneEffect(),
         new BrandedOpeningEffect(), new FiendsmithTractEffect(), new KewlTuneSynchroEffect(), new RadiantTyphoonChantEffect(),
         new EmpireOfEndymionEffect(), new FairyTailBallEffect(), new FutureSilenceEffect(),
-        new NightTrainBlueTravelerEffect(), new ExceptionalScheduleEffect(), new LunalightBlackSheepEffect()
+        new NightTrainBlueTravelerEffect(), new ExceptionalScheduleEffect(), new LunalightBlackSheepEffect(),
+        .. DangerBaseEffect.Definitions
     ]);
 
     public IReadOnlyList<MaintainedCardEffect> All { get; }

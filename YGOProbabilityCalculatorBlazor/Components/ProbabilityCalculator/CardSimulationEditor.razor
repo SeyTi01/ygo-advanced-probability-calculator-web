@@ -29,7 +29,7 @@
     @if (!IsUnconfigured && _effect.Source != EffectSource.BuiltIn && Card.Search is null) {
         <div class="simulation-summary">@DrawEffectPresentation.DescribePlan(Card.EffectPlan, CategoryBases)</div>
     }
-    @if (_effect.Source == EffectSource.BuiltIn && Card.Excavation is not null) {
+    @if (_effect.Source == EffectSource.BuiltIn && (Card.Excavation is not null || Card.IsDangerReveal)) {
         <div class="simulation-summary">@_effect.Summary</div>
     }
     @if (!_effect.CanExecute) {
@@ -113,6 +113,9 @@
                     <option value="2">@(UiText.Get("Ui.Draw2"))</option>
                     <option value="3">@(UiText.Get("Ui.Draw3"))</option>
                     <option value="search">@(UiText.Get("Ui.Search1"))</option>
+                    @if (AvailableDanger) {
+                        <option value="danger">@(UiText.Get("Effect.DangerReveal"))</option>
+                    }
                     @if (AvailableExcavation is { } excavation) {
                         <option value="excavation">@(UiText.Format("Ui.Excavate0", excavation.Count))</option>
                     }
@@ -124,7 +127,7 @@
                 }
                 </HelpContent>
                 </EditorField>
-                @if (draft.EffectPlan.ActivationLimit is null && draft.HasEffect && draft.Search?.Modes is null && draft.Excavation is null) {
+                @if (draft.EffectPlan.ActivationLimit is null && draft.HasEffect && draft.Search?.Modes is null && draft.Excavation is null && !draft.IsDangerReveal) {
                     <EditorField ControlSize="ExpressionControlSize.Compact">
                     <div class="form-check form-switch mb-0">
                         <input id="@OnceInputId" class="form-check-input" type="checkbox" role="switch"
@@ -133,7 +136,7 @@
                     </div>
                     </EditorField>
                 }
-                @if (draft.HasEffect && draft.Excavation is null) {
+                @if (draft.HasEffect && draft.Excavation is null && !draft.IsDangerReveal) {
                     <EditorField Label="@(draft.Search is null ? UiText.Get("Effect.BeforeDrawing") : UiText.Get("Effect.BeforeSearching"))" For="@($"cardCost{Index}")" ControlSize="ExpressionControlSize.Compact">
                         <select id="cardCost@(Index)" class="form-select form-select-sm w-auto"
                                 value="@draft.PreDrawRemovalCount"
@@ -280,8 +283,10 @@
     private string? ModeNotice => Card.HasEffect && !DrawEffectsEnabled
         ? UiText.Get("Ui.OpeningHandOnlySavedSimulationIsOff")
         : null;
+    private bool AvailableDanger => Card.IsDangerReveal || _effect.Maintained?.Plan.Operation == DrawOperation.DangerReveal;
     private ExcavationEffectPlan? AvailableExcavation => Card.Excavation ?? _effect.Maintained?.Plan.Excavation;
     private string DraftOperation => _draft switch {
+        { IsDangerReveal: true } => "danger",
         { Excavation: not null } => "excavation",
         { Search: not null } => "search",
         { DrawCount: int count } => count.ToString(),
@@ -419,6 +424,9 @@
                 ? draft.WithEffect(_effect.Maintained.Plan, draft.EffectProfile.AsCustom())
                 : draft.WithOncePerTurn(false);
             SetDraft(draft, "draw");
+        }
+        else if (text == "danger" && AvailableDanger) {
+            SetDraft(_draft!.WithEffect(DrawEffectPlan.DangerReveal(), _draft.EffectProfile.AsCustom()), "draw");
         }
         else if (text == "excavation" && AvailableExcavation is { } excavation) {
             SetDraft(_draft!.WithExcavation(excavation), "draw");

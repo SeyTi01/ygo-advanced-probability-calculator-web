@@ -30,7 +30,8 @@ public sealed class SessionSchemaMigrator {
             },
             [11] = root => SetSchemaVersion(root, 12),
             [12] = MigrateV12ToV13,
-            [13] = MigrateV13ToV14
+            [13] = root => RemoveHistoricalCardField(root, "Excavation", 14),
+            [14] = root => RemoveHistoricalCardField(root, "DrawOperation", 15)
         };
 
     public string MigrateToCurrent(string json) {
@@ -148,18 +149,18 @@ public sealed class SessionSchemaMigrator {
         return version;
     }
 
-    private static void MigrateV13ToV14(JsonObject root) {
-        // Earlier readers ignored excavation fields. Do not silently activate
+    private static void RemoveHistoricalCardField(JsonObject root, string fieldName, int nextVersion) {
+        // Earlier readers ignored this operation. Do not silently activate
         // a new effect in a historical snapshot, even for a newly maintained card.
         JsonArray? cards = root.FirstOrDefault(property => property.Key.Equals("Cards", StringComparison.OrdinalIgnoreCase)).Value as JsonArray;
         foreach (JsonObject card in cards?.OfType<JsonObject>() ?? []) {
             foreach (string field in card.Select(property => property.Key)
-                .Where(name => name.Equals("Excavation", StringComparison.OrdinalIgnoreCase)).ToArray()) {
+                .Where(name => name.Equals(fieldName, StringComparison.OrdinalIgnoreCase)).ToArray()) {
                 card.Remove(field);
             }
         }
 
-        SetSchemaVersion(root, 14);
+        SetSchemaVersion(root, nextVersion);
     }
 
     private static void MigrateV12ToV13(JsonObject root) {

@@ -1074,7 +1074,7 @@
     <value>自動の厳密計算に割り当てた機会が終了した後に高速計算が完了したため、追加の試行は開始しませんでした。計算時間を増やすには「厳密のみ」を選んでください。</value>
   </data>
   <data xml:space="preserve" name="Ui.FastMaySimplifyWhetherDeckSearchTargetsSurviveWhenExactCountingIsTooExpensiveCertifiedBo">
-    <value>厳密な数え上げの負荷が高すぎる場合、高速計算はデッキ内のサーチ対象の残存を簡略化することがあります。保証された±の範囲はモデルの不確かさを表し、統計的な信頼区間ではありません。「保証なし」には誤差の保証がありません。厳密（±0%）はモデルの前提内でこの不確かさを解消します。</value>
+    <value>厳密な数え上げの負荷が高すぎる場合、高速計算はデッキ内のサーチ対象の残存を簡略化することがあります。保証された±の範囲はモデルの不確かさを表し、統計的な信頼区間ではありません。「保証なし」には誤差の保証がありません。厳密（±0%）はモデルの前提内でこの不確かさを解消します。未界域の公開効果では、まだ数え上げていないランダムな手札の捨て方とドローの結果もこの範囲に含まれます。</value>
   </data>
   <data xml:space="preserve" name="Ui.FastOnly">
     <value>高速のみ</value>
@@ -2721,4 +2721,25 @@
   <data name="Requirement.Groups" xml:space="preserve"><value>条件グループ</value></data>
   <data name="Requirement.All" xml:space="preserve"><value>すべて</value></data>
   <data name="Requirement.Properties" xml:space="preserve"><value>特性</value></data>
+  <data name="Effect.DangerReveal" xml:space="preserve"><value>未界域の公開効果</value></data>
+  <data name="Effect.DangerRevealOff" xml:space="preserve"><value>未界域の公開効果 · オフ</value></data>
+  <data name="Effect.DangerRevealSummary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.43316238.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.43316238.Limitations" xml:space="preserve"><value>相手の表側表示のカードを破壊する効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.90807199.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.90807199.Limitations" xml:space="preserve"><value>相手のセットされたカードを破壊する効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.26302107.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.26302107.Limitations" xml:space="preserve"><value>相手モンスターの攻撃力を下げる効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.99745551.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.99745551.Limitations" xml:space="preserve"><value>捨てられたこのカードを特殊召喚する効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.16209941.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.16209941.Limitations" xml:space="preserve"><value>墓地から「未界域」を特殊召喚する効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.52350806.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.52350806.Limitations" xml:space="preserve"><value>お互いに１枚ドローして１枚捨てる効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.70711847.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.70711847.Limitations" xml:space="preserve"><value>他の「未界域」カードを手札に加える効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.43694650.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.43694650.Limitations" xml:space="preserve"><value>他の「未界域」をデッキから特殊召喚する効果と、それによるデッキ枚数の減少は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
+  <data name="Effects.83518674.Summary" xml:space="preserve"><value>このカードを公開し、公開したカードを含む手札全体から無作為に１枚捨てます。各カードが選ばれる確率は同じです。捨てたカードが公開したカードと別名なら、公開したカードも手札から取り除き、１枚ドローします。この効果は繰り返し使えます。</value></data>
+  <data name="Effects.83518674.Limitations" xml:space="preserve"><value>他の「未界域」カードをデッキから墓地へ送る効果は省略します。ドローできない場合やデッキが空の場合、この効果は使用しません。計算の対象は手札で使う基本効果のみです。捨てられた場合に発動する効果や、フィールドの状態、召喚条件は考慮しません。</value></data>
 </root>

@@ -10,6 +10,9 @@ public static class DrawEffectPresentation {
             return UiText.Get("Ui.UnsupportedEffect");
         }
 
+        if (card.IsDangerReveal) {
+            return UiText.Get(drawEffectsEnabled ? "Effect.DangerReveal" : "Effect.DangerRevealOff");
+        }
         if (card.Excavation is { } excavation) {
             return drawEffectsEnabled ? UiText.Format("Ui.Excavate0", excavation.Count) : UiText.Get("Ui.ExcavationConfiguredOff");
         }
@@ -42,6 +45,9 @@ public static class DrawEffectPresentation {
     }
 
     public static string DescribePlan(DrawEffectPlan plan, IReadOnlyList<CategoryBase> categories) {
+        if (plan.Operation == DrawOperation.DangerReveal) {
+            return UiText.Get("Effect.DangerRevealSummary");
+        }
         if (plan.Excavation is { } excavation) {
             string description = UiText.Format("Effect.Excavate0Add1", excavation.Count);
             if (excavation.RequiresNoPriorEffectDraw) {

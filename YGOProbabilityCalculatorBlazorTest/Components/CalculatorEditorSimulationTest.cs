@@ -14,6 +14,24 @@ namespace YGOProbabilityCalculatorBlazorTest.Components;
 public sealed class CalculatorEditorSimulationTest : CalculatorEditorTestBase {
     private static Card BuiltIn(int id) => CardEffectRegistry.Default.RestoreBuiltIn(new([], 3, externalCardId: id));
 
+    [Test]
+    public async Task DangerEditorReplacesAndRestoresTheRepeatableOperation() {
+        Card original = BuiltIn(43316238);
+        IRenderedComponent<ProbabilityCalculatorComponent> cut = Render(new() { Cards = [original] });
+        IRenderedComponent<CardEditor> editor = cut.FindComponent<CardEditor>();
+        OpenSimulation(editor);
+        Assert.That(editor.Find("#cardDraw0").GetAttribute("value"), Is.EqualTo("danger"));
+        Assert.That(editor.FindAll("#cardDrawOnce0, #cardCost0, #cardDiscard0"), Is.Empty);
+        await editor.Find("#cardDraw0").ChangeAsync(new() { Value = "1" });
+        await editor.Find(".simulation-save").ClickAsync(new());
+        Assert.That(editor.Instance.Card.DrawCount, Is.EqualTo(1));
+        Assert.That(editor.Instance.Card.IsDangerReveal, Is.False);
+        await editor.Find(".simulation-restore").ClickAsync(new());
+        Assert.That(editor.Instance.Card.EffectPlan, Is.EqualTo(original.EffectPlan));
+        await editor.Find(".simulation-toggle").ClickAsync(new());
+        Assert.That(editor.Instance.Card.IsDangerReveal && !editor.Instance.Card.SimulationEnabled, Is.True);
+    }
+
     [TestCase(38120068, "cardCost")]
     [TestCase(1475311, "cardDiscard")]
     [TestCase(35261759, "cardDeckCost")]

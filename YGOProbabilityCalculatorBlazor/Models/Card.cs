@@ -13,7 +13,8 @@ public class Card {
     public DrawEffectPlan EffectPlan { get; }
     public SearchEffectPlan? Search => EffectPlan.Search;
     public ExcavationEffectPlan? Excavation => EffectPlan.Excavation;
-    public bool HasEffect => DrawCount is not null || Search is not null || Excavation is not null;
+    public bool IsDangerReveal => EffectPlan.Operation == DrawOperation.DangerReveal;
+    public bool HasEffect => IsDangerReveal || DrawCount is not null || Search is not null || Excavation is not null;
     public EffectProfile EffectProfile { get; }
     public bool FirstActivationOnly => EffectPlan.FirstActivationOnly;
     public bool BlocksLaterDraws => EffectPlan.BlocksLaterDraws;
@@ -57,8 +58,19 @@ public class Card {
         int? activationLimit = null,
         int minimumHandSize = 0,
         bool simulationEnabled = true,
-        ExcavationEffectPlan? excavation = null
+        ExcavationEffectPlan? excavation = null,
+        DrawOperation drawOperation = DrawOperation.Ordinary
     ) {
+        if (!Enum.IsDefined(drawOperation)) {
+            throw new ArgumentOutOfRangeException(nameof(drawOperation), "Unsupported saved draw operation.");
+        }
+        if (drawOperation == DrawOperation.DangerReveal && (drawCount is not null || search is not null || excavation is not null
+            || (oncePerTurn ?? drawOncePerTurn) || activationLimit is not null || minimumHandSize != 0
+            || preDrawRemovalCount != 0 || postDrawDiscardCount != 0 || preDrawDeckRemovalCount != 0
+            || postDrawDeckMillCount != 0 || firstActivationOnly || blocksLaterDraws)) {
+            throw new ArgumentException("Danger reveal requires a standalone repeatable operation.", nameof(drawOperation));
+        }
+
         if (drawCount is not null and not (>= 1 and <= 3)) {
             throw new ArgumentOutOfRangeException(nameof(drawCount), "Draw count must be 1, 2, 3, or absent.");
         }
@@ -112,7 +124,7 @@ public class Card {
         // The old draw flag was ignored for searches. Only an explicit shared
         // flag opts a search snapshot into OPT; absent values stay unrestricted.
         EffectPlan = new(drawCount, oncePerTurn ?? (search is null && drawOncePerTurn), preDrawRemovalCount, preDrawSelector ?? CardSelector.Any,
-            preDrawDeckRemovalCount, postDrawDiscardCount, postDrawSelector ?? CardSelector.Any, postDrawFailureBehavior, postDrawDeckMillCount, firstActivationOnly, blocksLaterDraws, search, activationLimit, minimumHandSize, excavation);
+            preDrawDeckRemovalCount, postDrawDiscardCount, postDrawSelector ?? CardSelector.Any, postDrawFailureBehavior, postDrawDeckMillCount, firstActivationOnly, blocksLaterDraws, search, activationLimit, minimumHandSize, excavation, drawOperation);
         EffectProfile = effectProfile ?? EffectProfile.Legacy;
         if (!Enum.IsDefined(EffectProfile.Source) || !Enum.IsDefined(EffectProfile.Support)
             || EffectProfile.CanonicalCardId is <= 0 || EffectProfile.Revision is <= 0
@@ -170,7 +182,8 @@ public class Card {
         plan.ActivationLimit,
         plan.MinimumHandSize,
         simulationEnabled,
-        plan.Excavation
+        plan.Excavation,
+        plan.Operation
     ) { }
 
     public Card Duplicate() => new(Categories, Copies, Name, Active, null, ExternalCardId, ManualMetadataCategoryKeys, EffectPlan, EffectProfile, SimulationEnabled);
@@ -231,6 +244,7 @@ public class Card {
         bool hasEffect = drawCount is not null || Search is not null;
         return WithEffect(EffectPlan with {
             DrawCount = drawCount,
+            Operation = DrawOperation.Ordinary,
             RemovalCount = hasEffect ? PostDrawDiscardCount : 0,
             RemovalSelector = hasEffect ? PostDrawSelector : CardSelector.Any,
             HandCost = hasEffect ? PreDrawRemovalCount : 0,
@@ -323,7 +337,7 @@ public class Card {
     public Card WithEffect(DrawEffectPlan plan, EffectProfile profile) => new(Categories, Copies, Name, Active, Id, ExternalCardId, ManualMetadataCategoryKeys, plan, profile, SimulationEnabled);
 
     public Card WithSearch(SearchEffectPlan? search) => WithEffect(EffectPlan with {
-        Search = search, OncePerTurn = search is not null && Search is null ? false : OncePerTurn,
+        Search = search, Operation = search is null ? EffectPlan.Operation : DrawOperation.Ordinary, OncePerTurn = search is not null && Search is null ? false : OncePerTurn,
         Excavation = search is null ? Excavation : null,
         HandCost = search is null && DrawCount is null ? 0 : PreDrawRemovalCount,
         HandCostSelector = search is null && DrawCount is null ? CardSelector.Any : PreDrawSelector,
