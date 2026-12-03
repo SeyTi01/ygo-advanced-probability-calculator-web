@@ -59,12 +59,12 @@ public class ProbabilityCalculatorService : IProbabilityCalculatorService {
         CalculationWorkPolicy workPolicy,
         CalculationStoragePolicy storagePolicy,
         CalculationOptions? options,
-        out long remainingWork,
+        out CalculationMetrics? metrics,
         bool physicalFast = false,
         bool optimisticScalar = false,
         bool unionOnly = false
     ) {
-        remainingWork = 0;
+        metrics = null;
         ArgumentNullException.ThrowIfNull(workPolicy);
         ArgumentNullException.ThrowIfNull(storagePolicy);
         if (options is not null && !Enum.IsDefined(options.Mode)) {
@@ -95,7 +95,7 @@ public class ProbabilityCalculatorService : IProbabilityCalculatorService {
         CalculationResult result = unionOnly
             ? CalculationEngine.CalculateUnion(request, engineOptions)
             : CalculationEngine.Calculate(request, engineOptions);
-        remainingWork = result.Metrics.RemainingWork ?? 0;
+        metrics = result.Metrics;
 
         return CalculationResultAdapter.Translate(result, combos, groups, mode);
     }

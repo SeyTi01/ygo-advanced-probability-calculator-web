@@ -1,11 +1,18 @@
 # Repository instructions
 
-Use **YGO Work** for this repository. The canonical source is [plugins/ygo-work](plugins/ygo-work); the installed plugin is a packaged copy. If it is unavailable or differs from this revision, read the matching checked-in skill directly.
+Use **YGO Work** for this repository. Its canonical source and build tooling live in [ygo-work](https://github.com/SeyTi01/work-plugins/tree/main/plugins/ygo-work). The installed ChatGPT plugin is a standalone build of that source.
 
-Choose the task entry point; follow only its applicable references and reuse guidance already read:
+If the installed plugin is unavailable, follow the [source fallback procedure](https://github.com/SeyTi01/work-plugins#source-fallback-for-product-agents) in an authenticated `work-plugins` checkout: run `npm ci` and `npm run compile`, then read `.build/plugins/ygo-work/skills/<skill>/SKILL.md` and its applicable references. The TypeScript profile and Markdown templates are authoring inputs; an uncompiled template or only the remaining handwritten files is not the complete instruction set. Do not recreate plugin instructions in this repository. If neither the installed plugin nor a compiled source is accessible, report the access limitation.
 
-- [Implement an issue or brief](plugins/ygo-work/skills/ygo-implement/SKILL.md) · [Plan](plugins/ygo-work/skills/ygo-plan/SKILL.md)
-- [Create/refine an issue](plugins/ygo-work/skills/ygo-issue/SKILL.md) · [Deliver/update a PR](plugins/ygo-work/skills/ygo-pr/SKILL.md)
-- [Review](plugins/ygo-work/skills/ygo-review/SKILL.md) · [Rebase/resolve conflicts](plugins/ygo-work/skills/ygo-rebase/SKILL.md)
-- [Diagnose or measure](plugins/ygo-work/skills/ygo-diagnose/SKILL.md) · [Verify](plugins/ygo-work/skills/ygo-verify/SKILL.md)
-- [UI design/preview](plugins/ygo-work/skills/ygo-ui/SKILL.md) · [Release](plugins/ygo-work/skills/ygo-release/SKILL.md)
+Choose the entry point for the requested task and follow its applicable references:
+
+- `ygo-diagnose`
+- `ygo-implement`
+- `ygo-issue`
+- `ygo-plan`
+- `ygo-pr`
+- `ygo-rebase`
+- `ygo-release`
+- `ygo-review`
+- `ygo-ui`
+- `ygo-verify`

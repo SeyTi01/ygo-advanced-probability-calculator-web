@@ -6,7 +6,7 @@
 
 | UI choice | Execution and accepted result |
 | --- | --- |
-| Progressive (default) | Complete Fast first. If already proven Exact, finish; otherwise present it as Preliminary and continue physical Exact on the same captured input. A validated completed upgrade replaces it. |
+| Progressive (default) | Start with Fast. A proven Exact result finishes immediately. Other completed Fast results appear as Preliminary while physical Exact runs. If Fast reaches its Work or Storage limit, or reports an unsupported calculation, start Exact on the same input and show its outcome when it finishes. |
 | Fast only | Complete Fast once; no automatic physical upgrade. It may be Exact, Bounded or Uncertified. |
 | Exact only | Physical counting under the saved rules and fixed policy; publish values only when the required physical proof completes. |
 | No effect simulation | Ignore configured effects on owned calculation copies and count the dealt hand. Saved effects remain unchanged. |
@@ -37,7 +37,7 @@ Hover or keyboard-focus a result value to inspect its primary fraction. Accuracy
 
 ## Work and Storage are independent
 
-Work is deterministic weighted accounting for engine operations, not wall-clock seconds. Ordinary UI Fast and No effect simulation use a request-local **150,000,000-unit** finite allowance. Native callers and bounded wire requests without an explicit allowance retain the **10,000,000-unit** default. Explicit finite policies remain supported.
+Work counts weighted engine operations deterministically. Progressive gives its Fast stage **600,000,000 units**. Fast only and No effect simulation use **150,000,000 units**. Native callers and bounded wire requests without an explicit allowance use **10,000,000 units**. Device speed affects how long the same work takes.
 
 **Interactive Exact and Progressive's physical Exact stage use unlimited Work**, even when the Fast stage has spent its remaining allowance. Neither has a calculation deadline. Unlimited Work removes that cutoff; it does not guarantee completion or a practical running time.
 
@@ -51,7 +51,9 @@ Current per-structure limits are:
 | High | 65,536 | 524,288 |
 | VeryHigh | 131,072 | 1,048,576 |
 
-These checks include retained integer payload and relevant state structures; they are not a total browser-memory ceiling. Several live maps, temporary state and object overhead can coexist. The [application storage policy](../YGOProbabilityCalculatorBlazor/Services/Interface/CalculationStoragePolicy.cs) defines the UI tiers and the engine's [WorkBudget](../YGOProbabilityCalculatorBlazor/Engine/Internal/Resources/WorkBudget.cs) applies per-calculation accounting.
+These checks include retained integer payload and relevant state structures; they are not a total browser-memory ceiling. Several live maps, temporary state and object overhead can coexist. The [application storage policy](../YGOProbabilityCalculatorBlazor/Services/Interface/CalculationStoragePolicy.cs) defines the UI tiers and the packaged engine's [WorkBudget](https://github.com/SeyTi01/card-probability-engine/blob/v1.1.0/src/CardProbability/Internal/Resources/WorkBudget.cs) applies per-calculation accounting.
+
+Higher limits also allow the weighted search counter to retain more previously computed subproblems: 2,048 at Standard, 8,192 at High and 16,384 at VeryHigh. Expanded retention remains bounded by both entries and integer payload; a full optional cache stops retaining results without changing their counts. This can speed up search-heavy calculations that otherwise repeat work. It does not promise faster results for every deck or change the Work allowance.
 
 Mixed draws, ordered costs/removals, overlapping selectors, competing searches and hidden target losses can greatly increase state growth. No universal completion or elapsed-time promise follows from the deck size, combo count, chosen mode or highest Storage tier. A pre-calculation notice is guidance, not a feasibility proof. Use cancellation and compare simpler models deliberately; changing a cost or filter changes the modeled question.
 

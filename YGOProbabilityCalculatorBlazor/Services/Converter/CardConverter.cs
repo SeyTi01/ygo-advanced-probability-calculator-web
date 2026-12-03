@@ -175,6 +175,14 @@ public class CardConverter : JsonConverter<Card> {
             ? null
             : JsonSerializer.Deserialize<ExcavationEffectPlan>(excavationProperty.Value.GetRawText(), options) ?? throw new JsonException("Missing excavation operation.");
 
+        JsonElement? operationProperty = fields.FindUnique("DrawOperation", "Draw operation is duplicated.");
+        DrawOperation operation = DrawOperation.Ordinary;
+        if (operationProperty is { } savedOperation && (savedOperation.ValueKind != JsonValueKind.String
+            || !Enum.GetNames<DrawOperation>().Contains(savedOperation.GetString(), StringComparer.Ordinal)
+            || !Enum.TryParse(savedOperation.GetString(), out operation))) {
+            throw new JsonException("Unknown saved draw operation.");
+        }
+
         int? ReadInteger(string name) {
             JsonElement? property = fields.FindUnique(name, $"{name} must be a single integer.");
             return property is JsonElement value
@@ -210,7 +218,8 @@ public class CardConverter : JsonConverter<Card> {
                 activationLimit: ReadInteger("ActivationLimit"),
                 minimumHandSize: ReadInteger("MinimumHandSize") ?? 0,
                 simulationEnabled: simulationEnabled,
-                excavation: excavation
+                excavation: excavation,
+                drawOperation: operation
             );
         }
         catch (ArgumentException exception) {
@@ -301,6 +310,9 @@ public class CardConverter : JsonConverter<Card> {
             JsonSerializer.Serialize(writer, value.Search, options);
         }
 
+        if (value.IsDangerReveal) {
+            writer.WriteString("DrawOperation", nameof(DrawOperation.DangerReveal));
+        }
         if (value.Excavation is not null) {
             writer.WritePropertyName("Excavation");
             JsonSerializer.Serialize(writer, value.Excavation, options);
