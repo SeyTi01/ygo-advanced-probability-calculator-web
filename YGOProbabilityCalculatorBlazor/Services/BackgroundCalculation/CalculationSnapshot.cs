@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Globalization;
+using CalculationMetrics = CardProbability.CalculationMetrics;
 using YGOProbabilityCalculatorBlazor.Models;
 using YGOProbabilityCalculatorBlazor.Services.Interface;
 using YGOProbabilityCalculatorBlazor.Services.ProbabilityCalculator;
@@ -78,7 +79,8 @@ public sealed record CalculationSnapshot(string Json) {
                 effects && (card.Search is not null || card.Excavation is not null) ? card.OncePerTurn : null,
                 effects ? card.EffectPlan.ActivationLimit : null,
                 effects ? card.MinimumHandSize : 0,
-                effects ? card.Excavation : null
+                effects ? card.Excavation : null,
+                card.EffectPlan.Operation
             ))
             .ToArray();
 
@@ -95,7 +97,8 @@ public sealed record CalculationSnapshot(string Json) {
 
         ComboGroup[] workerGroups = groups.ToArray();
         long workUnits = (workPolicy ?? CalculationWorkPolicy.Default).WorkUnits;
-        CalculationInput input = new(workerCards, workerCombos, handSize, workerGroups, workUnits, storagePolicy?.Tier, options);
+        CalculationInput input = new(workerCards, workerCombos, handSize, workerGroups, workUnits, storagePolicy?.Tier, options,
+            workerCards.Any(card => card.DrawOperation == DrawOperation.DangerReveal) ? 1 : null);
         string json = JsonSerializer.Serialize(input, CalculationJsonContext.Default.CalculationInput);
 
         return new(json);
@@ -125,7 +128,8 @@ public sealed record WorkerCard(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? OncePerTurn = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ActivationLimit = null,
     int MinimumHandSize = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExcavationEffectPlan? Excavation = null
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExcavationEffectPlan? Excavation = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] DrawOperation DrawOperation = DrawOperation.Ordinary
 );
 
 public sealed record WorkerCombo(
@@ -144,7 +148,9 @@ public sealed record CalculationInput(
     ComboGroup[] Groups,
     long? WorkUnits = null,
     CalculationStorageTier? StorageTier = null,
-    CalculationOptions? Options = null
+    CalculationOptions? Options = null,
+    // The top-level version makes older workers reject requests containing the new operation.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DrawOperationVersion = null
 );
 
 public enum CalculationFailureKind { Input = 1, Error = 2, Unsupported = 3, Cancelled = 4 }
@@ -154,7 +160,8 @@ public sealed record CalculationResponse(
     string? Error,
     ProbabilityCalculationLimitReason? LimitReason = null,
     CalculationFailureKind? FailureKind = null,
-    CalculationResultContract? Contract = null
+    CalculationResultContract? Contract = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CalculationMetrics? Metrics = null
 );
 
 public static class CalculationWire {
@@ -189,12 +196,16 @@ public static class CalculationWire {
     ) {
         CalculationResponse response;
         CalculationModel mode = CalculationModel.Fast;
-        remaining = 0;
+        CalculationMetrics? metrics = null;
 
         try {
             ValidateOptions(json);
             CalculationInput input = JsonSerializer.Deserialize(json, CalculationJsonContext.Default.CalculationInput)
                 ?? throw new InvalidOperationException("Calculation input is missing.");
+            bool hasReveal = input.Cards.Any(card => card.DrawOperation == DrawOperation.DangerReveal);
+            if (input.DrawOperationVersion != (hasReveal ? 1 : (int?)null)) {
+                throw new ArgumentException("Unsupported or missing worker draw operation version.");
+            }
             mode = input.Options?.Mode ?? CalculationModel.Fast;
             if (!Enum.IsDefined(mode)) {
                 throw new ArgumentException("Unknown calculation mode.");
@@ -232,7 +243,8 @@ public static class CalculationWire {
                     card.OncePerTurn,
                     card.ActivationLimit,
                     card.MinimumHandSize,
-                    excavation: card.Excavation
+                    excavation: card.Excavation,
+                    drawOperation: card.DrawOperation
                 ))
                 .ToList();
 
@@ -267,29 +279,30 @@ public static class CalculationWire {
                 execution == WorkExecution.Bounded ? workPolicy : CalculationWorkPolicy.Unlimited,
                 storagePolicy,
                 input.Options,
-                out remaining,
+                out metrics,
                 physicalFast: remainingWork is not null || execution == WorkExecution.ProgressiveExact
             );
 
-            response = new(result, null);
+            response = new(result, null, Metrics: metrics);
         }
         catch (UnsupportedExactCalculationException ex) {
-            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Unsupported, Contract: ex.Contract);
+            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Unsupported, Contract: ex.Contract, Metrics: metrics);
         }
         catch (ProbabilityCalculationLimitException ex) {
             response = new(null, ex.Message, ex.Reason, Contract: CalculationResultContract.Failure(mode,
-                ex.Reason == ProbabilityCalculationLimitReason.Work ? CalculationCompletion.WorkLimit : CalculationCompletion.StorageLimit, ex.Message));
+                ex.Reason == ProbabilityCalculationLimitReason.Work ? CalculationCompletion.WorkLimit : CalculationCompletion.StorageLimit, ex.Message), Metrics: metrics);
         }
         catch (OperationCanceledException ex) {
             response = new(null, "Calculation cancelled.", FailureKind: CalculationFailureKind.Cancelled,
-                Contract: CalculationResultContract.Failure(mode, CalculationCompletion.Cancelled, ex.Message));
+                Contract: CalculationResultContract.Failure(mode, CalculationCompletion.Cancelled, ex.Message), Metrics: metrics);
         }
         catch (Exception ex) when (ex is ArgumentException or OverflowException or JsonException) {
-            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Input);
+            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Input, Metrics: metrics);
         }
         catch (Exception ex) {
-            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Error);
+            response = new(null, ex.Message, FailureKind: CalculationFailureKind.Error, Metrics: metrics);
         }
+        remaining = metrics?.RemainingWork ?? 0;
         return JsonSerializer.Serialize(response, CalculationJsonContext.Default.CalculationResponse);
     }
 

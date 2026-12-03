@@ -55,6 +55,7 @@ internal sealed class CalculationRequestAdapter {
             policyCardIndices.Add(policyCards[index], policyCategories.Length + index);
         }
         ImmutableArray<DeckEntry>.Builder entries = ImmutableArray.CreateBuilder<DeckEntry>(_cards.Length);
+        bool hasReveal = _cards.Any(card => card.IsDangerReveal);
         foreach (Card card in _cards) {
             string policyOrderKey = string.Create(
                 policyCategories.Length + policyCards.Length,
@@ -73,7 +74,10 @@ internal sealed class CalculationRequestAdapter {
                     }
                 }
             );
-            entries.Add(new(card.Id, card.Copies, TranslateEffect(card), policyOrderKey));
+            // A disabled source still matches a reveal when its physical copy is discarded.
+            entries.Add(new(card.Id, card.Copies, TranslateEffect(card), policyOrderKey) {
+                RevealIdentity = hasReveal ? DangerCardIdentity.Resolve(card) : null
+            });
         }
         ImmutableArray<Goal>.Builder goals = ImmutableArray.CreateBuilder<Goal>(combos.Count);
         for (int index = 0; index < combos.Count; index++) {
@@ -121,7 +125,7 @@ internal sealed class CalculationRequestAdapter {
         _cards.Where(card => search.Matches(card, selector)).Select(card => card.Id)));
 
     private EffectPlan? TranslateEffect(Card card) {
-        if (!card.HasEffect || !card.Active && card.DrawCount is null) {
+        if (!card.HasEffect || !card.Active && card.DrawCount is null && !card.IsDangerReveal) {
             return null;
         }
         DrawEffectPlan plan = card.EffectPlan;
@@ -143,6 +147,6 @@ internal sealed class CalculationRequestAdapter {
             plan.MinimumHandSize,
             search,
             plan.Excavation is { } excavation ? new(excavation.Count, excavation.RequiresNoPriorEffectDraw) : null
-        );
+        ) { RandomDiscardReveal = card.IsDangerReveal };
     }
 }

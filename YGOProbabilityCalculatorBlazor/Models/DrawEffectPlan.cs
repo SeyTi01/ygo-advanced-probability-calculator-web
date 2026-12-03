@@ -7,9 +7,10 @@ namespace YGOProbabilityCalculatorBlazor.Models;
 // after all draws. A source cannot contain both operations.
 // Definitions cannot smuggle callbacks into count-state equivalence or worker JSON;
 // unsupported execution models still require a new compiler/interpreter.
+public enum DrawOperation { Ordinary, DangerReveal }
 public enum EffectExecutionModel { DrawSequenceV1 = 1, Unsupported = 2 }
 [Flags]
-public enum EffectCapabilities { None = 0, Draw = 1, OncePerTurn = 2, HandCost = 4, HiddenDeckCost = 8, MandatoryRemoval = 16, HiddenPostDrawMill = 32, FirstActivationOnly = 64, BlocksLaterDraws = 128, Search = 256, BoundedActivations = 512, SearchModes = 1024, MinimumHandSize = 2048, Excavation = 4096 }
+public enum EffectCapabilities { None = 0, Draw = 1, OncePerTurn = 2, HandCost = 4, HiddenDeckCost = 8, MandatoryRemoval = 16, HiddenPostDrawMill = 32, FirstActivationOnly = 64, BlocksLaterDraws = 128, Search = 256, BoundedActivations = 512, SearchModes = 1024, MinimumHandSize = 2048, Excavation = 4096, RandomHandDiscard = 8192 }
 public enum EffectSource { LegacySnapshot, BuiltIn, Custom }
 public enum EffectSupport { ModeledWithinRules, Partial, Unmodeled }
 
@@ -42,8 +43,11 @@ public readonly record struct DrawEffectPlan(
     SearchEffectPlan? Search = null,
     int? ActivationLimit = null,
     int MinimumHandSize = 0,
-    ExcavationEffectPlan? Excavation = null
+    ExcavationEffectPlan? Excavation = null,
+    DrawOperation Operation = DrawOperation.Ordinary
 ) {
+    public static DrawEffectPlan DangerReveal() => new(null, false, 0, CardSelector.Any, 0, 0, CardSelector.Any, Operation: DrawOperation.DangerReveal);
+
     public static DrawEffectPlan Draw(int count, bool oncePerTurn) => new(count, oncePerTurn, 0, CardSelector.Any, 0, 0, CardSelector.Any);
 
     public static DrawEffectPlan SearchCards(SearchEffectPlan search, bool oncePerTurn) =>
@@ -52,7 +56,8 @@ public readonly record struct DrawEffectPlan(
     public static DrawEffectPlan Excavate(int count, bool requiresNoPriorEffectDraw = false) =>
         new(null, true, 0, CardSelector.Any, 0, 0, CardSelector.Any, Excavation: new(count, requiresNoPriorEffectDraw));
 
-    public EffectCapabilities Capabilities => (DrawCount is null ? EffectCapabilities.None : EffectCapabilities.Draw)
+    public EffectCapabilities Capabilities => (DrawCount is null && Operation == DrawOperation.Ordinary ? EffectCapabilities.None : EffectCapabilities.Draw)
+        | (Operation == DrawOperation.DangerReveal ? EffectCapabilities.RandomHandDiscard : EffectCapabilities.None)
         | ((DrawCount is not null || Search is not null || Excavation is not null) && OncePerTurn ? EffectCapabilities.OncePerTurn : EffectCapabilities.None)
         | (Search is not null ? EffectCapabilities.Search : EffectCapabilities.None)
         | (Excavation is not null ? EffectCapabilities.Excavation : EffectCapabilities.None)
@@ -75,7 +80,7 @@ public readonly record struct DrawEffectPlan(
     public bool RequiresSearchResolution => Search is not null
         && (RequiresHandResolution || Search.Modes is { Count: > 0 } || MinimumHandSize > 0);
 
-    public bool RequiresHandResolution => HandCost > 0 || RemovalCount > 0;
+    public bool RequiresHandResolution => Operation == DrawOperation.DangerReveal || HandCost > 0 || RemovalCount > 0;
 
     // Mode selectors remain authored inputs even when their derived union is Any.
     public IEnumerable<CardSelector> EnumerateSelectors() {
@@ -102,6 +107,9 @@ public readonly record struct DrawEffectPlan(
         TransformSelectors(selector => selector.RenameCategory(previous, replacement));
 
     public string Describe() {
+        if (Operation == DrawOperation.DangerReveal) {
+            return "Reveal and discard one random hand card. If its identity differs, remove this source from hand and draw one.";
+        }
         if (DrawCount is null && Search is null && Excavation is null) {
             return "No effect";
         }
