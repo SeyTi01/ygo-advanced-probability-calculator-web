@@ -1,5 +1,5 @@
 // Offline bundle generation. All validation completes before any tracked file changes.
-import { readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
+import { copyFile, readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -187,8 +187,38 @@ export async function refresh(input, root = '.', minimumCards, minimumEligible) 
     return true;
 }
 
+// The two baselines can have different change lists for identical results.
+// Keep production's evidence together so the next dev -> main release does
+// not conflict on the single-line audit. Never replace different dev data.
+export async function alignRefreshEvidence(production, development = '.') {
+    const auditPath = root => resolve(root, auditRoot, 'audit.json');
+    const shippedBytes = await readFile(auditPath(production), 'utf8');
+    const localBytes = await readFile(auditPath(development), 'utf8');
+    if (shippedBytes === localBytes) return false;
+    const shipped = JSON.parse(shippedBytes);
+    const local = JSON.parse(localBytes);
+    if (!shipped.fingerprint || shipped.fingerprint !== local.fingerprint || shipped.version !== local.version) return false;
+    for (const locale of cardNameLocales) {
+        const path = `${auditRoot}/names.${locale}.json`;
+        await copyFile(resolve(production, path), resolve(development, path));
+    }
+    await copyFile(auditPath(production), auditPath(development));
+    return true;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     if (process.argv.length !== 3) throw new Error('Usage: node refresh-card-data.mjs SOURCE_DIRECTORY');
-    assertCurrentRefreshWorkflow().then(() => refresh(resolve(process.argv[2]))).then(changed => console.log(changed ? 'Refresh generated' : 'No meaningful changes'))
-        .catch(error => { console.error(error.message); process.exitCode = 1; });
+    const input = resolve(process.argv[2]);
+    try {
+        await assertCurrentRefreshWorkflow();
+        const changed = await refresh(input);
+        const aligned = process.env.PRODUCTION_BUNDLE && await alignRefreshEvidence(process.env.PRODUCTION_BUNDLE);
+        if (aligned && !changed) {
+            await writeFile(resolve(input, 'pr-body.md'), 'Align the audit and name projections with production for the same validated card data.\n');
+        }
+        console.log(changed || aligned ? 'Refresh generated' : 'No meaningful changes');
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+    }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRefresh, candidateAudit, refresh, dataRoot, auditRoot, stabilizeCanonicalIds, assertCurrentRefreshWorkflow } from './refresh-card-data.mjs';
+import { alignRefreshEvidence, buildRefresh, candidateAudit, refresh, dataRoot, auditRoot, stabilizeCanonicalIds, assertCurrentRefreshWorkflow } from './refresh-card-data.mjs';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -156,6 +156,26 @@ test('every locale rejects lost names and coverage-ratio regressions independent
         assert.throws(() => buildRefresh({ ...input, previousNames: { [locale]: input.previousNames[locale] },
             yamlBytes: Buffer.from(JSON.stringify(source)) }), new RegExp(`${locale}: coverage ratio regression`));
     }
+});
+
+test('only matching refresh results share the production audit and its complete set of projections', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'refresh-evidence-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const main = join(root, 'main');
+    const dev = join(root, 'dev');
+    const writeAudit = (dir, fingerprint) => writeFile(join(dir, auditRoot, 'audit.json'),
+        JSON.stringify({ version: 2, fingerprint, changes: dir === main ? [1] : [] }));
+    for (const dir of [main, dev]) {
+        await mkdir(join(dir, auditRoot), { recursive: true });
+        await writeAudit(dir, dir === main ? 'first' : 'different');
+        for (const locale of locales) await writeFile(join(dir, auditRoot, `names.${locale}.json`), dir);
+    }
+    assert.equal(await alignRefreshEvidence(main, dev), false);
+    assert.equal(await readFile(join(dev, auditRoot, 'names.pt.json'), 'utf8'), dev);
+    await writeAudit(dev, 'first');
+    assert.equal(await alignRefreshEvidence(main, dev), true);
+    for (const locale of locales) assert.equal(await readFile(join(dev, auditRoot, `names.${locale}.json`), 'utf8'), main);
+    assert.equal(await alignRefreshEvidence(main, dev), false);
 });
 
 test('multilingual offline replay handles later refreshes, locale-only changes and validation failures before writing', async () => {

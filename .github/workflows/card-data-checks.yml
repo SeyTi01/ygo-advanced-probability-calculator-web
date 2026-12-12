@@ -1,0 +1,35 @@
+name: Report card refresh checks
+
+# Job checks from workflow_dispatch are ineligible for PR rulesets. Report the
+# actual test results as commit statuses on the tested SHA, including failures.
+on:
+  workflow_run:
+    workflows: ['Full test suite']
+    types: [completed]
+    branches: ['codex/card-data-refresh', 'codex/card-data-refresh-main-*', 'codex/card-data-refresh-dev-*']
+
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+
+jobs:
+  report:
+    if: >-
+      github.repository == 'SeyTi01/ygo-advanced-probability-calculator-web' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.actor.login == 'github-actions[bot]' &&
+      github.event.workflow_run.path == '.github/workflows/tests.yml'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Use only the trusted default branch. Never run the PR's code here.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Report the completed test jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node infrastructure/card-catalog/report-refresh-ci.mjs

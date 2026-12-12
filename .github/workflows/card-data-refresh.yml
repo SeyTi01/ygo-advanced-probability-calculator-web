@@ -36,15 +36,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Prepare reviewed automation branch
+      - name: Prepare publication guard
         shell: bash
         run: |
           set -euo pipefail
           echo "SOURCE_DIR=$RUNNER_TEMP/card-data-sources" >> "$GITHUB_ENV"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           node scripts/codex/privacy-guard.mjs install --name 'github-actions[bot]' --email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch origin
+      - name: Resume the review branch for manual runs only
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
           expected=$(git ls-remote --heads origin "refs/heads/$REFRESH_BRANCH" | cut -f1)
           echo "EXPECTED_SHA=$expected" >> "$GITHUB_ENV"
           if [ -n "$expected" ]; then
@@ -69,9 +72,20 @@ jobs:
           path: ${{ env.SOURCE_DIR }}
           retention-days: 90
           if-no-files-found: error
-      - name: Generate and validate offline
+      # Use main's own generator, policies and baselines. Only the publisher
+      # comes from the workflow checkout, even before the next app release.
+      - name: Refresh production data independently of dev
+        if: github.event_name == 'schedule'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/card-data-main" origin/main
+          cd "$RUNNER_TEMP/card-data-main"
+          node --input-type=module -e 'import { refresh } from "./infrastructure/card-catalog/refresh-card-data.mjs"; await refresh(process.env.SOURCE_DIR)'
+          node --test infrastructure/card-catalog/*.test.mjs
+          node "$GITHUB_WORKSPACE/infrastructure/card-catalog/publish-refresh.mjs" main
+          echo "PRODUCTION_BUNDLE=$PWD" >> "$GITHUB_ENV"
+      - name: Generate and validate development data
         run: |
           node infrastructure/card-catalog/refresh-card-data.mjs "$SOURCE_DIR"
           node --test infrastructure/card-catalog/*.test.mjs
-      - name: Publish review PR and request existing CI
-        run: node infrastructure/card-catalog/publish-refresh.mjs
+      - name: Publish development data
+        run: node infrastructure/card-catalog/publish-refresh.mjs dev

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { stageRefreshBundle, ensureRefreshCi, publishRefresh } from './publish-refresh.mjs';
+import { stageRefreshBundle, ensureRefreshCi, publishRefresh, publishScheduledRefresh } from './publish-refresh.mjs';
 import { refreshPaths, dataRoot } from './refresh-card-data.mjs';
 
 const branch = 'codex/card-data-refresh';
@@ -92,11 +92,86 @@ test('unchanged generation recovers PR creation/CI dispatch after an interrupted
         await publishRefresh(options);
         assert.ok(calls.some(([program, args]) => program === 'gh' && args[0] === 'workflow'));
         assert.equal(calls.some(([program, args]) => program === 'gh' && args[1] === 'create'), !hasPr);
+        assert.ok(!calls.some(([program, args]) => program === 'gh' && args[1] === 'merge'));
         assert.ok(!calls.some(([program, args]) => program === 'git' && ['push', 'commit'].includes(args[0])));
     }
     const { calls, options } = publicationFixture({ ahead: false, expectedSha: '' });
     await publishRefresh(options);
     assert.ok(!calls.some(([program]) => program === 'gh'));
+});
+
+function scheduledFixture({ base = 'main', changed = true, moved = false, retry = false, edited = false,
+    prChanges = {}, tested = false, failDispatch = false } = {}) {
+    const calls = [];
+    const head = `codex/card-data-refresh-${base}-123`;
+    const parent = 'b'.repeat(40);
+    const pr = { number: 42, baseRefName: base, headRefName: head, headRefOid: sha, isCrossRepository: false,
+        isDraft: false, author: { login: 'app/github-actions' }, ...prChanges };
+    let remote = retry ? sha : '';
+    const locales = [{ id: 'de', cardNames: { asset: 'data/card-names.de.v1.json' } }];
+    let staged = false;
+    const run = (program, args) => {
+        calls.push([program, ...args]);
+        if (program === 'git') {
+            if (args[0] === 'add') staged = changed;
+            if (args[0] === 'diff' && args.includes('--name-only') && staged) return `${dataRoot}/card-catalog.v1.json`;
+            if (args[0] === 'rev-parse') return args[1] === 'HEAD' ? sha : parent;
+            if (args[0] === 'show' && args.includes('--format=%P')) return moved ? 'other parent' : parent;
+            if (args[0] === 'show') return edited && args.at(-1) === sha ? 'reviewer changed tree' : 'same commit';
+            if (args[0] === 'ls-remote') return remote;
+            if (args[0] === 'push') remote = sha;
+        }
+        if (program === 'gh') {
+            if (args[1] === 'list') return JSON.stringify(retry ? [pr] : []);
+            if (args[1] === 'create') return 'https://example.invalid/pull/42';
+            if (args[1] === 'view') return JSON.stringify(pr);
+            if (args[0] === 'api') return JSON.stringify({ workflow_runs: tested
+                ? [{ head_sha: sha, head_branch: head, event: 'workflow_dispatch' }] : [] });
+            if (args[0] === 'workflow' && failDispatch) throw new Error('Dispatch failed');
+        }
+        return '';
+    };
+    return { calls, head, options: { base, runId: '123', sourceDir: tmpdir(), locales, run } };
+}
+
+test('scheduled refresh publishes each base independently and requests its protected merge after CI dispatch', () => {
+    for (const [base, method] of [['main', '--merge'], ['dev', '--rebase']]) {
+        const { calls, head, options } = scheduledFixture({ base });
+        publishScheduledRefresh(options);
+        assert.ok(calls.some(call => call[1] === 'rev-parse' && call[2] === `origin/${base}`));
+        assert.deepEqual(calls.filter(call => call[1] === 'push'), [
+            ['git', 'push', `--force-with-lease=refs/heads/${head}:`, 'origin', `HEAD:refs/heads/${head}`]
+        ]);
+        assert.deepEqual(calls.find(call => call[2] === 'create').slice(3, 7), ['--head', head, '--base', base]);
+        assert.deepEqual(calls.slice(-2), [
+            ['gh', 'workflow', 'run', 'tests.yml', '--ref', head],
+            ['gh', 'pr', 'merge', '42', '--auto', method, '--match-head-commit', sha]
+        ]);
+    }
+});
+
+test('scheduled no-op does nothing and retries resume only missing work for the reproduced head', () => {
+    const noop = scheduledFixture({ changed: false });
+    publishScheduledRefresh(noop.options);
+    assert.ok(!noop.calls.some(call => call[0] === 'gh' || ['commit', 'push'].includes(call[1])));
+    for (const pending of [false, true]) {
+        const { options, calls } = scheduledFixture({ retry: true, tested: true,
+            prChanges: { autoMergeRequest: pending ? { mergeMethod: 'MERGE' } : null } });
+        publishScheduledRefresh(options);
+        assert.ok(!calls.some(call => call[1] === 'push' || call[1] === 'workflow' || call[2] === 'create'));
+        assert.equal(calls.some(call => call[2] === 'merge'), !pending);
+    }
+});
+
+test('a stale base, modified retry, unexpected PR or failed CI dispatch cannot request a merge', () => {
+    for (const settings of [{ base: 'release' }, { moved: true }, { retry: true, edited: true }, { failDispatch: true },
+        ...[{ isCrossRepository: true }, { isDraft: true }, { author: { login: 'reviewer' } },
+            { headRefOid: 'other' }, { headRefName: branch }, { baseRefName: 'dev' }].map(prChanges => ({ prChanges }))]) {
+        const { options, calls } = scheduledFixture(settings);
+        assert.throws(() => publishScheduledRefresh(options), /Invalid scheduled|base changed|differs|Unexpected scheduled|Dispatch failed/);
+        assert.ok(!calls.some(call => call[2] === 'merge'));
+        if (settings.moved || settings.edited) assert.ok(!calls.some(call => call[1] === 'push' || call[0] === 'gh'));
+    }
 });
 
 test('rebased no-op publishes with an exact lease, while changed base/remote/lease stop before CI', async () => {
