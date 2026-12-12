@@ -1,16 +1,37 @@
 # Local card search catalog
 
-## Monthly reviewed refreshes
+## Monthly card refreshes
 
 `.github/workflows/card-data-refresh.yml` runs on `dev` at 04:23 UTC on the
-third day of each month, or through **Run workflow**. It updates one
-`codex/card-data-refresh` PR against `dev`; it never merges or releases it.
-The Cloudflare Pages project excludes this exact branch from preview builds.
-Other branches and the `main` production branch retain their existing behavior.
-The workflow needs repository permission for Actions to create pull requests.
-It uses the explicit public `github-actions[bot]` identity through the publication
-guard, and dispatches `tests.yml` explicitly because token-authored pushes do
+third day of each month. Scheduled runs acquire one checkpoint and generate
+separately against the current `main` and `dev` branches. Each uses its own
+generator, policies, locale registry, coverage baselines and offline tests.
+When both produce the same fingerprint, `dev` keeps the production audit and
+its matching name projections so that baseline-relative changes do not cause
+conflicts at the next release.
+
+Each changed target gets one card-only PR from `codex/card-data-refresh-BASE-RUN_ID`.
+The workflow requests GitHub auto-merge for the verified head, using a merge
+commit on `main` and rebase on `dev`. Required checks still govern each PR.
+The production PR gets a Cloudflare Pages preview, and merging it updates the
+site from `main` without promoting application changes from `dev`, bumping a
+version, tagging a commit or publishing a GitHub Release. An unchanged target
+needs no PR, even if the other branch has fallen behind.
+
+**Run workflow** and manual checkpoint replays keep the review-only
+`codex/card-data-refresh` PR against `dev`. Cloudflare Pages excludes only
+this exact branch from previews. Rerunning a scheduled job retains its original
+event and automatic publication behavior.
+
+Keep repository auto-merge and permission for Actions to create PRs enabled.
+The workflow uses the public `github-actions[bot]` identity through the publication
+guard and dispatches `tests.yml` explicitly because token-authored pushes do
 not trigger its push event. No Cloudflare secret is required.
+GitHub [does not count dispatched jobs toward required PR checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#checks-from-some-workflow-jobs-are-not-evaluated).
+After a bot dispatch, `card-data-checks.yml` reads the three completed jobs
+from the same run and reports their actual results as commit statuses on the
+tested SHA. This workflow runs from the default branch and never checks out
+the PR. Missing, ambiguous or mismatched results block automatic merging.
 The publisher checks for an existing push or manual test run on the exact branch
 head before dispatching, including on a no-change retry after interrupted publication.
 Failed test runs remain visible for review rather than being retried automatically.
@@ -63,7 +84,7 @@ missing labels and example coverage. Historical dated snapshots/audits remain in
 the checks can also read the previous German-only refresh audit format. Each
 locale must retain its existing label coverage and coverage ratio before any
 bundle files are written. The workflow stages all locale assets and projections
-together in one review PR; it never adds a locale without an existing baseline.
+together per target and requires an existing baseline for every locale.
 
 Some upstream responses move a primary ID to another artwork or replace a prerelease
 ID with an official passcode. An established canonical ID survives only if exactly
@@ -75,10 +96,13 @@ Unexplained card/label removals fail, as do more than 25 newly unresolved cards
 or a coverage-ratio drop over 0.5 percentage points in any locale. Existing null/empty
 membership semantics and all reviewed eligibility/name policies remain intact.
 
-The bot never writes policy files. Existing reviewer commits are preserved when the automation branch rebases onto `dev`;
-conflicts or publication-identity failures stop rather than overwriting edits.
-Source/validation failures leave the remote branch and
-published data intact. A local I/O failure during file promotion can leave a
+The bot never writes policy files. Scheduled runs start from each protected
+base and never include reviewer commits. An interrupted push can be resumed
+only when the run reproduces the same tree, parent, identities and message.
+Manual runs preserve existing reviewer commits when rebasing the review branch
+onto `dev`. Conflicts or publication-identity failures stop publication.
+Source or validation failures leave the affected target intact.
+A local I/O failure during file promotion can leave a
 partial working-tree bundle; the workflow never commits after a failed step.
 GitHub may delay schedules or disable them after 60 days of repository inactivity.
 
@@ -98,7 +122,7 @@ node --test infrastructure/card-catalog/*.test.mjs
 
 For an offline replay, restore the retained artifact to the source directory and run only generation/tests. Keep raw responses and archives outside app assets and commits. Review `infrastructure/card-catalog/snapshots/refresh/audit.json` for canonical/per-locale changes, hashes, candidate evidence, unresolved identities, membership changes/overlaps, provider conflicts and example coverage. Candidate evidence needs explicit review before editing `archetype-policy.json` or reviewed clauses; regenerate after those edits.
 
-Reconcile the automation branch before retrying after a changed base or failed push lease. After a local file-promotion I/O failure, discard only the generated refresh files and replay the retained source. Legitimate removals use a separately reviewed manual refresh with exact-ID removal files, not a lowered baseline. The resulting refresh PR remains a review change and does not publish an application release.
+Reconcile the affected PR before retrying after a changed base or failed push lease. After a local file-promotion I/O failure, discard only the generated refresh files and replay the retained source. Legitimate removals require a separately reviewed manual refresh with exact-ID removal files. Keep the existing coverage baseline.
 
 ## Archetype source assessment (2026-11-01)
 
