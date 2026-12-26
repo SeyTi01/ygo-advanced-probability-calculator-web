@@ -89,3 +89,28 @@ jobs:
           node --test infrastructure/card-catalog/*.test.mjs
       - name: Publish development data
         run: node infrastructure/card-catalog/publish-refresh.mjs dev
+
+  track-archetypes:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      # Use the reviewed dev policy even when main lags or a manual PR has edits.
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Track candidates from the validated checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sources="$RUNNER_TEMP/card-data-sources"
+          gh run download "$GITHUB_RUN_ID" --name "card-data-refresh-$GITHUB_RUN_ID" --dir "$sources"
+          node infrastructure/card-catalog/track-archetypes.mjs "$sources"

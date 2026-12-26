@@ -106,6 +106,27 @@ A local I/O failure during file promotion can leave a
 partial working-tree bundle; the workflow never commits after a failed step.
 GitHub may delay schedules or disable them after 60 days of repository inactivity.
 
+### Archetype review issue
+
+After a successful refresh, a separate job checks the retained vocabulary
+against the current `dev` policy. It runs for scheduled and manual refreshes,
+including retries that produce no PR. Only this job can write issues. It
+reads the verified checkpoint and runs code from `dev`, so a lagging
+production policy or edits on a manual refresh branch cannot change the queue.
+
+The first pending candidate opens **Review new archetype candidates**.
+The bot lists all pending spellings and which sources supplied each one.
+It updates its own issue with the latest checkpoint, closes it when
+the list clears and reopens it for the next batch. Older checkpoints cannot
+replace a newer report or the current development baseline. Keep notes in
+comments or outside the marked section. If reporting fails, rerun the
+failed job to reuse the checkpoint.
+
+Use the linked run to review the English references, record decisions in
+`archetype-policy.json`, add tests and replay the checkpoint. The
+[December review](snapshots/archetype-review.2026-12-05.md) gives examples
+of nested memberships, existing aliases and excluded source labels.
+
 ### Run or replay a refresh
 
 In GitHub Actions, select **Monthly card data refresh**, choose **Run workflow** on `dev`, and optionally enter an earlier refresh run ID in `source_run_id`. Leave it blank for fresh acquisition. After changing workflow/code, start a new run: **Re-run jobs** keeps the original workflow definition. For a retry without code changes, **Re-run jobs** restores that run's completed source checkpoint.
@@ -229,7 +250,12 @@ the initial trim allowed only names belonging to policy-excluded canonical cards
 
 `archetype-policy.json` is the reviewed candidate vocabulary and per-name matching policy, initially seeded from the provider's `archetypes.php` endpoint. That endpoint supplies candidates, not membership evidence. Excluded labels include thematic groupings, malformed entries, and unreviewed series without a quoted name reference in the source snapshot. They are deliberately not guessed from provider association; regeneration never silently adopts a new candidate vocabulary.
 
-Default matching uses English token boundaries, including plural `s`. Explicit prefix/substring/suffix rules cover joined names such as Twilightsworn, Orcustrated, Evigishki, Purrelyly, Electromagnet Warrior, and XX-Saber. Matching folds case and typographic apostrophes, double quotes and dash variants, but does not remove arbitrary punctuation or whitespace. `HERO` is intentionally case sensitive to exclude Hero Kid; Umi requires an exact effective name. Phantom Knights retains the established key spelling while accepting the printed `The Phantom Knights` declaration. Nested names can contribute multiple properties. These rules are conservative English-name coverage, not a universal Japanese-name or card-rules interpreter.
+Default matching uses English token boundaries, including plural `s`. Explicit prefix/substring/suffix rules cover joined names such as Twilightsworn, Orcustrated, Evigishki, Purrelyly, Electromagnet Warrior, and XX-Saber. A `prefix` can start at any token boundary. `startsWith` anchors Heavy Metal to the start of the full name. The `numbered` rule requires digits immediately after LV or Number C. Matching folds case and typographic apostrophes, double quotes and dash variants while preserving punctuation and whitespace distinctions. `HERO` and `LV` are case sensitive. Umi requires an exact effective name. Phantom Knights retains the established key spelling while accepting the printed `The Phantom Knights` declaration. Nested names can contribute multiple properties.
+
+Vocabulary review recognizes whole approved names and aliases, respecting
+case-sensitive rules. A new source label containing an existing family still
+needs review. The resolver covers English names and recognized permanent
+declarations. It does not interpret Japanese names or general card effects.
 
 The parser scans complete descriptions, including text after flavor, materials and Pendulum sections. Whole standalone sentences recognize permanent card/monster membership, exclusions, and unconditional name aliases; multiple quoted memberships are supported. A permanent name substitution replaces printed-name matches, whereas an `also` alias adds another effective name. Added compound memberships include matching parent names; explicit exclusions take precedence. Conditional/activated name changes and ordinary mentions do not add membership. Card identity, direct-card references, type and deck-construction rules are unaffected.
 
