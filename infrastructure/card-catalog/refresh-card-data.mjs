@@ -61,11 +61,17 @@ export function candidateAudit(provider, series, previous) {
         || !series || Array.isArray(series) || typeof series !== 'object') throw new Error('Invalid candidate vocabulary');
     const names = [...new Set([...provider.map(item => item.archetype_name), ...Object.keys(series)])].sort();
     if (names.some(name => name.length > 512 || /[\x00-\x1f]/.test(name))) throw new Error('Invalid candidate name');
-    const reviewed = new Set(membershipPolicy.candidates.map(item => item.name));
-    const excluded = new Set(membershipPolicy.excluded);
+    const exact = new Set(membershipPolicy.excluded);
+    const folded = new Set();
+    for (const { name, aliases = [], caseSensitive } of membershipPolicy.candidates) {
+        for (const spelling of [name, ...aliases]) {
+            if (caseSensitive) exact.add(spelling);
+            else folded.add(spelling.toLowerCase());
+        }
+    }
     return { names, added: names.filter(name => !(previous ?? []).includes(name)),
         removed: (previous ?? []).filter(name => !names.includes(name)),
-        reviewRequired: names.filter(name => !reviewed.has(name) && !excluded.has(name)),
+        reviewRequired: names.filter(name => !exact.has(name) && !folded.has(name.toLowerCase())),
         evidence: names.map(name => ({ name, provider: provider.some(item => item.archetype_name === name), yamlYugi: Object.hasOwn(series, name) })) };
 }
 
@@ -151,7 +157,8 @@ export async function refresh(input, root = '.', minimumCards, minimumEligible) 
     const fingerprint = hash(json({ catalog: result.catalog, names: result.names,
         localizedNames: Object.fromEntries(Object.entries(result.audit.localizedNames).map(([locale, { source, ...audit }]) => [locale, audit])),
         exampleSha256: result.audit.exampleSha256,
-        candidates: result.audit.candidates.names, membership: result.audit.membership }));
+        candidates: result.audit.candidates.evidence, reviewRequired: result.audit.candidates.reviewRequired,
+        membership: result.audit.membership }));
     if (previousAudit?.fingerprint === fingerprint) {
         // A fingerprint describes intended output, not what an earlier workflow committed.
         // Preserve original provenance on a no-op, but repair stale/missing bundle files.

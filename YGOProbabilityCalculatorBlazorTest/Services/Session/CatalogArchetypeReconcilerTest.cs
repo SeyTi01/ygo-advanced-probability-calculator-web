@@ -36,6 +36,10 @@ public class CatalogArchetypeReconcilerTest {
             ("Summoned Skull", ["Archfiend"]), ("Hardened Armed Dragon", []),
             ("A Legendary Ocean", ["Umi"]), ("Fusion Substitute", ["Polymerization"]),
             ("Lemuria, the Forgotten City", ["Umi"]),
+            ("The Eye of Timaeus", ["Legendary Dragon"]),
+            ("Cyber Harpie Lady", ["Harpie", "Harpie Lady"]),
+            ("Valkyrie of the Nordic Ascendant", ["Nordic", "Nordic Ascendant"]),
+            ("D/D Swirl Slime", ["D/D"]),
             ("Double Iris Magician", ["Magician", "Pendulum", "Pendulum Dragon"]),
             ("Orcustrated Return", ["Orcust"]), ("World Legacy - \"World Wand\"", ["World Legacy"]),
             ("Radiant Typhoon Vision", ["Radiant Typhoon"])
@@ -45,6 +49,19 @@ public class CatalogArchetypeReconcilerTest {
         CardInfo raiden = catalog.Single(card => card.Name == "Raiden, Hand of the Lightsworn");
         Assert.That(CardPropertyProvider.GetCategories(raiden).Select(category => category.MetadataKey),
             Does.Contain("archetype:lightsworn").And.Contain("kind:monster"));
+    }
+
+    [Test]
+    public void ReconciliationAddsTheDistinctDddKeyToAnExistingDdCard() {
+        CategoryBase parent = new("Archetype: D/D", CategorySource.Metadata, "archetype:d%2Fd");
+        Card saved = new([parent], name: "Renamed Headhunt", externalCardId: 91781484);
+        List<Card> cards = [saved];
+
+        CatalogArchetypeReconciler.Reconcile(cards, BundledCatalog());
+
+        Assert.That(cards[0].Name, Is.EqualTo(saved.Name));
+        Assert.That(cards[0].Categories.Select(category => category.MetadataKey),
+            Does.Contain("archetype:d%2Fd").And.Contain("archetype:d%2Fd%2Fd"));
     }
 
     [Test]

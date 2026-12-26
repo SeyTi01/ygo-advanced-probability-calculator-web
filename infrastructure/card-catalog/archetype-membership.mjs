@@ -5,6 +5,22 @@ const reviewedNameClauses = JSON.parse(readFileSync(new URL("./reviewed-name-cla
 const normalize = text => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‐‑–]/g, "-").toLowerCase();
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+function namePattern(value, match, caseSensitive) {
+    const literal = escape(caseSensitive ? value : normalize(value));
+    const start = "(?<![a-zA-Z0-9])";
+    const end = "(?![a-zA-Z0-9])";
+    switch (match) {
+        case "token": return new RegExp(start + literal + "s?" + end, "u");
+        case "prefix": return new RegExp(start + literal, "u");
+        case "suffix": return new RegExp(literal + "s?" + end, "u");
+        case "substring": return new RegExp(literal, "u");
+        case "exact": return new RegExp("^" + literal + "$", "u");
+        case "startsWith": return new RegExp("^" + literal, "u");
+        case "numbered": return new RegExp(start + literal + "[0-9]+" + end, "u");
+        default: throw new Error("Invalid archetype match rule");
+    }
+}
+
 export function createResolver(policy = membershipPolicy, reviewedClauses = reviewedNameClauses) {
     if (policy.version !== 1 || !Array.isArray(policy.candidates) || policy.candidates.length > 1000) {
         throw new Error("Invalid archetype policy");
@@ -20,18 +36,12 @@ export function createResolver(policy = membershipPolicy, reviewedClauses = revi
     const names = new Map();
     const candidates = policy.candidates.map(({ name, match = "token", aliases = [], caseSensitive = false }) => {
         if (typeof name !== "string" || !name.trim() || name.length > 100 || names.has(normalize(name))
-            || !["token", "prefix", "suffix", "substring", "exact"].includes(match)
             || !Array.isArray(aliases) || aliases.some(alias => typeof alias !== "string" || !alias || alias.length > 100)) {
             throw new Error("Invalid or duplicate archetype candidate");
         }
         names.set(normalize(name), name);
         for (const alias of aliases) names.set(normalize(alias), name);
-        const patterns = [name, ...aliases].map(value => {
-            const literal = escape(caseSensitive ? value : normalize(value));
-            const start = match === "exact" ? "^" : ["token", "prefix"].includes(match) ? "(?<![a-zA-Z0-9])" : "";
-            const end = match === "exact" ? "$" : ["token", "suffix"].includes(match) ? "(?:s)?(?![a-zA-Z0-9])" : "";
-            return new RegExp(`${start}${literal}${end}`, "u");
-        });
+        const patterns = [name, ...aliases].map(value => namePattern(value, match, caseSensitive));
         return { name, patterns, caseSensitive };
     });
     const matchName = name => candidates.filter(candidate => candidate.patterns.some(pattern => pattern.test(candidate.caseSensitive ? name : normalize(name)))).map(candidate => candidate.name);

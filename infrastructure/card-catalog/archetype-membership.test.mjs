@@ -31,7 +31,8 @@ test("exclusions outrank printed names and inclusions", () => {
 test("name substitution replaces printed-name membership, additional names retain it", () => {
     assert.deepEqual(resolve("A Legendary Ocean", '(This card\'s name is always treated as "Umi".)').archetypes, ["Umi"]);
     assert.deepEqual(resolve("Fusion Substitute", '(This card is always treated as "Polymerization".)').archetypes, ["Polymerization"]);
-    assert.deepEqual(resolve("Cyber Harpie Lady", '(This card\'s name is always treated as "Harpie Lady".)').archetypes, ["Harpie"]);
+    assert.deepEqual(resolve("Cyber Harpie Lady", '(This card\'s name is always treated as "Harpie Lady".)').archetypes, ["Harpie", "Harpie Lady"]);
+    assert.deepEqual(resolve("The Eye of Timaeus", '(This card is also always treated as "Legendary Dragon Timaeus".)').archetypes, ["Legendary Dragon"]);
     assert.deepEqual(resolve("Harpie", '(This card is also always treated as "Umi".)').archetypes, ["Harpie", "Umi"]);
 });
 
@@ -132,6 +133,44 @@ test("reviewed boundaries preserve punctuation, nested names and established spe
         ["Umibozu", []], ["Thunder Kid", []], ["Revolution", []], ["Dark World Dealings", ["Dark World"]]
     ]) assert.deepEqual(resolve(name).archetypes, expected, name);
     assert.deepEqual(resolve("LIGHTSWORN Example").archetypes, ["Lightsworn"]);
+});
+
+test("reviewed subfamilies retain parent, joined and plural memberships", () => {
+    for (const [name, expected] of [
+        ["D/D/D Doom King Armageddon", ["D/D", "D/D/D", "Doom King"]],
+        ["D/D Swirl Slime", ["D/D"]],
+        ["Spiritual Beast Tamer Winda", ["Ritual Beast", "Ritual Beast Tamer", "Spiritual Beast"]],
+        ["Farewelcome Labrynth", ["Labrynth", "Welcome Labrynth"]],
+        ["Superheavy Samurai Soulpiercer", ["Superheavy Samurai", "Superheavy Samurai Soul"]],
+        ["Garmr of the Nordic Beasts", ["Nordic", "Nordic Beast"]],
+        ["Sylvan Princessprout", ["Sylvan", "sprout"]],
+        ["DZW - Chimera Clad", ["ZW -"]], ["ZS – Armed Sage", ["ZS -"]],
+        ["The Phantom Knights of Silent Boots", ["Phantom Knights"]]
+    ]) assert.deepEqual(resolve(name).archetypes, expected, name);
+});
+
+test("numbered families require an attached number and respect the LV spelling", () => {
+    assert.deepEqual(resolve("Winged Kuriboh LV10").archetypes, ["Kuriboh", "LV", "Winged Kuriboh"]);
+    assert.deepEqual(resolve("Number C39: Utopia Ray").archetypes, ["Number", "Number C", "Number C39", "Utopia"]);
+    for (const name of ["Silver Fang", "LV", "lv3", "LV1x", "ALV3", "LV 10"]) {
+        assert.ok(!resolve(name).archetypes.includes("LV"), name);
+    }
+    assert.ok(!resolve("Number Cruncher").archetypes.includes("Number C"));
+});
+
+test("reviewed name boundaries exclude unrelated words, exact-card mentions and provider series", () => {
+    for (const [name, family] of [
+        ["Counter Counter", "Counter"], ["Battlin' Boxer Counterpunch", "Counter"],
+        ["Heavy Metal Raiders", "Heavy Metal"], ["Heavy Metalmorph", "Heavy Metal"],
+        ["White Night Dragon", "White Night"], ["Celestigard Star-Eclipsing Aetos Dios", "Celestigard"]
+    ]) assert.ok(resolve(name).archetypes.includes(family), name);
+    for (const [name, family] of [
+        ["Reindsurm Encounter", "Counter"], ["Hero Counterattack", "Counter"],
+        ["Cocatorium the Heavy Metal Avian", "Heavy Metal"], ["White Nightmare", "White Night"],
+        ["Morphtronic Monitron", "Nitro"], ["Endless Darkness", "Endless Darkness"],
+        ["Black Shasta", "Black"], ["Ash Blossom & Joyous Spring", "Yo-kai Girl"],
+        ["Shade the Obscure", "Power Patron"], ["Z-ONE", "Z-ONE"]
+    ]) assert.ok(!resolve(name, `Add 1 "${family}" from your Deck to your hand.`, family).archetypes.includes(family), name);
 });
 
 test("catalog ships resolved data only and repeats byte identically", () => {
