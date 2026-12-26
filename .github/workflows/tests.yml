@@ -4,7 +4,8 @@ run-name: Tests — ${{ github.ref_name }}
 
 on:
   # Human pushes run once here. GITHUB_TOKEN refresh pushes are suppressed;
-  # publish-refresh.mjs dispatches this same workflow for an untested head.
+  # publish-refresh.mjs dispatches this workflow for an untested head and
+  # card-data-checks.yml reports those job results as PR commit statuses.
   push:
   workflow_dispatch:
 

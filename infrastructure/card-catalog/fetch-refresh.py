@@ -29,8 +29,11 @@ def acquire(output):
 
     save('cardinfo.json', 'https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes', 100 * 1024**2)
     save('archetypes.json', 'https://db.ygoprodeck.com/api/v7/archetypes.php', 1024**2)
-    commit = json.loads(download('https://api.github.com/repos/DawnbrandBots/yaml-yugi/commits/master', 1024**2))['sha']
-    if len(commit) != 40 or any(c not in '0123456789abcdef' for c in commit):
+    revision = json.loads(download(
+        'https://api.github.com/repos/DawnbrandBots/yaml-yugi/git/ref/heads/master', 1024**2))['object']
+    commit = revision.get('sha')
+    if (revision.get('type') != 'commit' or not isinstance(commit, str) or len(commit) != 40
+            or any(c not in '0123456789abcdef' for c in commit)):
         raise ValueError('Invalid YAML Yugi revision')
     archive = save('yaml-yugi.tar.gz', f'https://codeload.github.com/DawnbrandBots/yaml-yugi/tar.gz/{commit}', 300 * 1024**2)
     cards = []

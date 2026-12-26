@@ -1,5 +1,5 @@
 // Offline bundle generation. All validation completes before any tracked file changes.
-import { readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
+import { copyFile, readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -61,11 +61,17 @@ export function candidateAudit(provider, series, previous) {
         || !series || Array.isArray(series) || typeof series !== 'object') throw new Error('Invalid candidate vocabulary');
     const names = [...new Set([...provider.map(item => item.archetype_name), ...Object.keys(series)])].sort();
     if (names.some(name => name.length > 512 || /[\x00-\x1f]/.test(name))) throw new Error('Invalid candidate name');
-    const reviewed = new Set(membershipPolicy.candidates.map(item => item.name));
-    const excluded = new Set(membershipPolicy.excluded);
+    const exact = new Set(membershipPolicy.excluded);
+    const folded = new Set();
+    for (const { name, aliases = [], caseSensitive } of membershipPolicy.candidates) {
+        for (const spelling of [name, ...aliases]) {
+            if (caseSensitive) exact.add(spelling);
+            else folded.add(spelling.toLowerCase());
+        }
+    }
     return { names, added: names.filter(name => !(previous ?? []).includes(name)),
         removed: (previous ?? []).filter(name => !names.includes(name)),
-        reviewRequired: names.filter(name => !reviewed.has(name) && !excluded.has(name)),
+        reviewRequired: names.filter(name => !exact.has(name) && !folded.has(name.toLowerCase())),
         evidence: names.map(name => ({ name, provider: provider.some(item => item.archetype_name === name), yamlYugi: Object.hasOwn(series, name) })) };
 }
 
@@ -151,7 +157,8 @@ export async function refresh(input, root = '.', minimumCards, minimumEligible) 
     const fingerprint = hash(json({ catalog: result.catalog, names: result.names,
         localizedNames: Object.fromEntries(Object.entries(result.audit.localizedNames).map(([locale, { source, ...audit }]) => [locale, audit])),
         exampleSha256: result.audit.exampleSha256,
-        candidates: result.audit.candidates.names, membership: result.audit.membership }));
+        candidates: result.audit.candidates.evidence, reviewRequired: result.audit.candidates.reviewRequired,
+        membership: result.audit.membership }));
     if (previousAudit?.fingerprint === fingerprint) {
         // A fingerprint describes intended output, not what an earlier workflow committed.
         // Preserve original provenance on a no-op, but repair stale/missing bundle files.
@@ -187,8 +194,38 @@ export async function refresh(input, root = '.', minimumCards, minimumEligible) 
     return true;
 }
 
+// The two baselines can have different change lists for identical results.
+// Keep production's evidence together so the next dev -> main release does
+// not conflict on the single-line audit. Never replace different dev data.
+export async function alignRefreshEvidence(production, development = '.') {
+    const auditPath = root => resolve(root, auditRoot, 'audit.json');
+    const shippedBytes = await readFile(auditPath(production), 'utf8');
+    const localBytes = await readFile(auditPath(development), 'utf8');
+    if (shippedBytes === localBytes) return false;
+    const shipped = JSON.parse(shippedBytes);
+    const local = JSON.parse(localBytes);
+    if (!shipped.fingerprint || shipped.fingerprint !== local.fingerprint || shipped.version !== local.version) return false;
+    for (const locale of cardNameLocales) {
+        const path = `${auditRoot}/names.${locale}.json`;
+        await copyFile(resolve(production, path), resolve(development, path));
+    }
+    await copyFile(auditPath(production), auditPath(development));
+    return true;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     if (process.argv.length !== 3) throw new Error('Usage: node refresh-card-data.mjs SOURCE_DIRECTORY');
-    assertCurrentRefreshWorkflow().then(() => refresh(resolve(process.argv[2]))).then(changed => console.log(changed ? 'Refresh generated' : 'No meaningful changes'))
-        .catch(error => { console.error(error.message); process.exitCode = 1; });
+    const input = resolve(process.argv[2]);
+    try {
+        await assertCurrentRefreshWorkflow();
+        const changed = await refresh(input);
+        const aligned = process.env.PRODUCTION_BUNDLE && await alignRefreshEvidence(process.env.PRODUCTION_BUNDLE);
+        if (aligned && !changed) {
+            await writeFile(resolve(input, 'pr-body.md'), 'Align the audit and name projections with production for the same validated card data.\n');
+        }
+        console.log(changed || aligned ? 'Refresh generated' : 'No meaningful changes');
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+    }
 }

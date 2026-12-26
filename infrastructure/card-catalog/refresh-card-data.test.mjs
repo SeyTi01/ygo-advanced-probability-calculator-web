@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRefresh, candidateAudit, refresh, dataRoot, auditRoot, stabilizeCanonicalIds, assertCurrentRefreshWorkflow } from './refresh-card-data.mjs';
+import { alignRefreshEvidence, buildRefresh, candidateAudit, refresh, dataRoot, auditRoot, stabilizeCanonicalIds, assertCurrentRefreshWorkflow } from './refresh-card-data.mjs';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -77,6 +77,14 @@ test('candidate changes carry source evidence without changing policy', () => {
     assert.deepEqual(result.removed, ['Old Family']);
     assert.deepEqual(result.evidence, [{ name: 'New Family', provider: true, yamlYugi: true }]);
     assert.throws(() => candidateAudit([{}], {}), /Invalid/);
+});
+
+test('review follows approved spellings, independently of the previous upstream list', () => {
+    const names = ['The Phantom Knights', 'lswarm', 'roid', 'sphinx', 'tellarknight', 'HEROES', 'D/D/D',
+        'Yo-kai Girl', '| supports_archetypes    Power Patron', 'Hero', 'New Family', 'New Roid'];
+    const audit = candidateAudit(names.map(archetype_name => ({ archetype_name })), {}, ['New Family']);
+    assert.deepEqual(audit.reviewRequired, ['Hero', 'New Family', 'New Roid']);
+    assert.ok(!audit.added.includes('New Family'));
 });
 
 test('provider primary-artwork changes preserve canonical IDs only through unique numeric ownership', () => {
@@ -158,6 +166,26 @@ test('every locale rejects lost names and coverage-ratio regressions independent
     }
 });
 
+test('only matching refresh results share the production audit and its complete set of projections', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'refresh-evidence-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const main = join(root, 'main');
+    const dev = join(root, 'dev');
+    const writeAudit = (dir, fingerprint) => writeFile(join(dir, auditRoot, 'audit.json'),
+        JSON.stringify({ version: 2, fingerprint, changes: dir === main ? [1] : [] }));
+    for (const dir of [main, dev]) {
+        await mkdir(join(dir, auditRoot), { recursive: true });
+        await writeAudit(dir, dir === main ? 'first' : 'different');
+        for (const locale of locales) await writeFile(join(dir, auditRoot, `names.${locale}.json`), dir);
+    }
+    assert.equal(await alignRefreshEvidence(main, dev), false);
+    assert.equal(await readFile(join(dev, auditRoot, 'names.pt.json'), 'utf8'), dev);
+    await writeAudit(dev, 'first');
+    assert.equal(await alignRefreshEvidence(main, dev), true);
+    for (const locale of locales) assert.equal(await readFile(join(dev, auditRoot, `names.${locale}.json`), 'utf8'), main);
+    assert.equal(await alignRefreshEvidence(main, dev), false);
+});
+
 test('multilingual offline replay handles later refreshes, locale-only changes and validation failures before writing', async () => {
     const root = await mkdtemp(join(tmpdir(), 'card-refresh-'));
     try {
@@ -200,6 +228,14 @@ test('multilingual offline replay handles later refreshes, locale-only changes a
         await saveSources();
         assert.equal(await refresh(sources, root, 1, 1), false);
         assert.deepEqual(await outputs(), acceptedFiles);
+        // The vocabulary and card memberships can stay the same while one source drops a label.
+        values['series.json'] = {};
+        await saveSources();
+        assert.equal(await refresh(sources, root, 1, 1), true);
+        const updated = JSON.parse(await readFile(join(root, auditRoot, 'audit.json')));
+        assert.deepEqual(updated.candidates.evidence, [{ name: 'Lightsworn', provider: true, yamlYugi: false }]);
+        assert.deepEqual(updated.changes, []);
+        assert.equal(await refresh(sources, root, 1, 1), false);
         // Reproduce an incomplete commit: current fingerprint/snapshots but stale shipped names.
         for (const locale of locales) {
             await put(join(root, dataRoot, `card-names.${locale}.v1.json`), input.previousNames[locale]);
