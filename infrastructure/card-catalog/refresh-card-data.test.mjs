@@ -79,6 +79,14 @@ test('candidate changes carry source evidence without changing policy', () => {
     assert.throws(() => candidateAudit([{}], {}), /Invalid/);
 });
 
+test('review follows approved spellings, independently of the previous upstream list', () => {
+    const names = ['The Phantom Knights', 'lswarm', 'roid', 'sphinx', 'tellarknight', 'HEROES', 'D/D/D',
+        'Yo-kai Girl', '| supports_archetypes    Power Patron', 'Hero', 'New Family', 'New Roid'];
+    const audit = candidateAudit(names.map(archetype_name => ({ archetype_name })), {}, ['New Family']);
+    assert.deepEqual(audit.reviewRequired, ['Hero', 'New Family', 'New Roid']);
+    assert.ok(!audit.added.includes('New Family'));
+});
+
 test('provider primary-artwork changes preserve canonical IDs only through unique numeric ownership', () => {
     const previous = { cards: [card(1, 'Existing')] };
     const source = card(2, 'Existing');
@@ -220,6 +228,14 @@ test('multilingual offline replay handles later refreshes, locale-only changes a
         await saveSources();
         assert.equal(await refresh(sources, root, 1, 1), false);
         assert.deepEqual(await outputs(), acceptedFiles);
+        // The vocabulary and card memberships can stay the same while one source drops a label.
+        values['series.json'] = {};
+        await saveSources();
+        assert.equal(await refresh(sources, root, 1, 1), true);
+        const updated = JSON.parse(await readFile(join(root, auditRoot, 'audit.json')));
+        assert.deepEqual(updated.candidates.evidence, [{ name: 'Lightsworn', provider: true, yamlYugi: false }]);
+        assert.deepEqual(updated.changes, []);
+        assert.equal(await refresh(sources, root, 1, 1), false);
         // Reproduce an incomplete commit: current fingerprint/snapshots but stale shipped names.
         for (const locale of locales) {
             await put(join(root, dataRoot, `card-names.${locale}.v1.json`), input.previousNames[locale]);

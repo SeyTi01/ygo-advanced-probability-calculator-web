@@ -145,7 +145,25 @@
     "Wight",
     "Zera",
     "hunder",
-    "with Eyes of Blue"
+    "with Eyes of Blue",
+    "Black",
+    "Cybernetic",
+    "Darkness",
+    "Duel Dragon",
+    "Dueling Equipment",
+    "Emissary of Darkness",
+    "Endless Darkness",
+    "Gadjiltron",
+    "Hex-Sealed Fusion",
+    "Mireniamu",
+    "Mythical Dragon",
+    "Nightmare",
+    "Number 10X",
+    "Number C10X",
+    "Sennen",
+    "Yo-kai Girl",
+    "Z-ONE",
+    "| supports_archetypes    Power Patron"
   ],
   "candidates": [
     {
@@ -265,6 +283,10 @@
       "match": "token"
     },
     {
+      "name": "Aquarium",
+      "match": "token"
+    },
+    {
       "name": "Arcana Force",
       "match": "token"
     },
@@ -298,6 +320,10 @@
     },
     {
       "name": "Artmage",
+      "match": "token"
+    },
+    {
+      "name": "Artorigus",
       "match": "token"
     },
     {
@@ -441,6 +467,10 @@
       "match": "token"
     },
     {
+      "name": "Celestigard",
+      "match": "token"
+    },
+    {
       "name": "Celtic Guard",
       "match": "prefix"
     },
@@ -477,6 +507,10 @@
       "match": "token"
     },
     {
+      "name": "Cipher Dragon",
+      "match": "token"
+    },
+    {
       "name": "Clear Wing",
       "match": "token"
     },
@@ -495,6 +529,14 @@
     {
       "name": "Constellar",
       "match": "token"
+    },
+    {
+      "name": "Counter",
+      "match": "token",
+      "aliases": [
+        "Counterpunch",
+        "Counterblow"
+      ]
     },
     {
       "name": "Crusadia",
@@ -545,6 +587,10 @@
       "match": "token"
     },
     {
+      "name": "D/D/D",
+      "match": "token"
+    },
+    {
       "name": "Daedalus",
       "match": "token"
     },
@@ -553,11 +599,19 @@
       "match": "token"
     },
     {
+      "name": "Dante",
+      "match": "token"
+    },
+    {
       "name": "Dark Contract",
       "match": "token"
     },
     {
       "name": "Dark Magician",
+      "match": "token"
+    },
+    {
+      "name": "Dark Magician Girl",
       "match": "token"
     },
     {
@@ -601,6 +655,10 @@
       "match": "token"
     },
     {
+      "name": "Diactorus",
+      "match": "token"
+    },
+    {
       "name": "Dinomist",
       "match": "token"
     },
@@ -633,11 +691,19 @@
       "match": "prefix"
     },
     {
+      "name": "Dominus Purge",
+      "match": "token"
+    },
+    {
       "name": "Doodle Beast",
       "match": "token"
     },
     {
       "name": "Doodlebook",
+      "match": "token"
+    },
+    {
+      "name": "Doom King",
       "match": "token"
     },
     {
@@ -689,11 +755,19 @@
       "match": "token"
     },
     {
+      "name": "Earthbound Immortal",
+      "match": "token"
+    },
+    {
       "name": "Ecclesia",
       "match": "token"
     },
     {
       "name": "Edge Imp",
+      "match": "token"
+    },
+    {
+      "name": "Elder Entity",
       "match": "token"
     },
     {
@@ -765,6 +839,10 @@
       "match": "token"
     },
     {
+      "name": "Evolution Pill",
+      "match": "token"
+    },
+    {
       "name": "Evolzar",
       "match": "token"
     },
@@ -825,6 +903,10 @@
       "match": "token"
     },
     {
+      "name": "Fire King Avatar",
+      "match": "token"
+    },
+    {
       "name": "Firewall",
       "match": "token"
     },
@@ -854,6 +936,10 @@
     },
     {
       "name": "Forbidden",
+      "match": "token"
+    },
+    {
+      "name": "Forbidden One",
       "match": "token"
     },
     {
@@ -921,6 +1007,10 @@
       "match": "token"
     },
     {
+      "name": "Galaxy-Eyes Tachyon Dragon",
+      "match": "token"
+    },
+    {
       "name": "Gandora",
       "match": "token"
     },
@@ -931,6 +1021,10 @@
     {
       "name": "Geargia",
       "match": "substring"
+    },
+    {
+      "name": "Geargiano",
+      "match": "token"
     },
     {
       "name": "Gem-",
@@ -1037,11 +1131,27 @@
       "match": "token"
     },
     {
+      "name": "Harpie Lady",
+      "match": "token"
+    },
+    {
       "name": "Hazy",
       "match": "token"
     },
     {
+      "name": "Hazy Flame",
+      "match": "token"
+    },
+    {
+      "name": "Heavy Metal",
+      "match": "startsWith"
+    },
+    {
       "name": "Hecahands",
+      "match": "token"
+    },
+    {
+      "name": "Heraldic Beast",
       "match": "token"
     },
     {
@@ -1050,6 +1160,10 @@
     },
     {
       "name": "Heroic",
+      "match": "token"
+    },
+    {
+      "name": "Heroic Challenger",
       "match": "token"
     },
     {
@@ -1110,6 +1224,10 @@
     },
     {
       "name": "Infinitrack",
+      "match": "token"
+    },
+    {
+      "name": "Inmato",
       "match": "token"
     },
     {
@@ -1185,6 +1303,11 @@
       "match": "substring"
     },
     {
+      "name": "LV",
+      "match": "numbered",
+      "caseSensitive": true
+    },
+    {
       "name": "Labrynth",
       "match": "token"
     },
@@ -1197,8 +1320,16 @@
       "match": "token"
     },
     {
+      "name": "Laundsallyn",
+      "match": "token"
+    },
+    {
       "name": "Laval",
       "match": "substring"
+    },
+    {
+      "name": "Legendary Dragon",
+      "match": "token"
     },
     {
       "name": "Legendary Knight",
@@ -1281,6 +1412,10 @@
       "match": "substring"
     },
     {
+      "name": "Magnet Warrior Sigma",
+      "match": "token"
+    },
+    {
       "name": "Majespecter",
       "match": "token"
     },
@@ -1349,11 +1484,27 @@
       "match": "token"
     },
     {
+      "name": "Meklord Army",
+      "match": "token"
+    },
+    {
+      "name": "Meklord Astro",
+      "match": "token"
+    },
+    {
+      "name": "Meklord Emperor",
+      "match": "token"
+    },
+    {
       "name": "Melffy",
       "match": "token"
     },
     {
       "name": "Melodious",
+      "match": "token"
+    },
+    {
+      "name": "Melodious Maestra",
       "match": "token"
     },
     {
@@ -1421,6 +1572,10 @@
       "match": "token"
     },
     {
+      "name": "Mystical Spirit of the Forest",
+      "match": "token"
+    },
+    {
       "name": "Mythical Beast",
       "match": "token"
     },
@@ -1430,6 +1585,10 @@
     },
     {
       "name": "Naturia",
+      "match": "token"
+    },
+    {
+      "name": "Necrovalley",
       "match": "token"
     },
     {
@@ -1473,6 +1632,10 @@
       "match": "token"
     },
     {
+      "name": "Nitro",
+      "match": "token"
+    },
+    {
       "name": "Noble Arms",
       "match": "substring"
     },
@@ -1485,6 +1648,22 @@
       "match": "token"
     },
     {
+      "name": "Nordic Alfar",
+      "match": "token"
+    },
+    {
+      "name": "Nordic Ascendant",
+      "match": "token"
+    },
+    {
+      "name": "Nordic Beast",
+      "match": "token"
+    },
+    {
+      "name": "Nordic Relic",
+      "match": "token"
+    },
+    {
       "name": "Nouvelles",
       "match": "token"
     },
@@ -1493,7 +1672,27 @@
       "match": "token"
     },
     {
+      "name": "Number 99",
+      "match": "token"
+    },
+    {
+      "name": "Number C",
+      "match": "numbered"
+    },
+    {
+      "name": "Number C39",
+      "match": "token"
+    },
+    {
       "name": "Numeron",
+      "match": "token"
+    },
+    {
+      "name": "Numeron Gate",
+      "match": "token"
+    },
+    {
+      "name": "Numerounius",
       "match": "token"
     },
     {
@@ -1513,12 +1712,20 @@
       "match": "prefix"
     },
     {
+      "name": "Old Entity",
+      "match": "token"
+    },
+    {
       "name": "Onomat",
       "match": "prefix"
     },
     {
       "name": "Orcust",
       "match": "substring"
+    },
+    {
+      "name": "Outer Entity",
+      "match": "token"
     },
     {
       "name": "P.U.N.K.",
@@ -1529,7 +1736,15 @@
       "match": "prefix"
     },
     {
+      "name": "PSY-Framegear",
+      "match": "token"
+    },
+    {
       "name": "Paleozoic",
+      "match": "token"
+    },
+    {
+      "name": "Palladium",
       "match": "token"
     },
     {
@@ -1546,6 +1761,10 @@
     },
     {
       "name": "Pendulum Dragon",
+      "match": "token"
+    },
+    {
+      "name": "Pendulumgraph",
       "match": "token"
     },
     {
@@ -1644,6 +1863,10 @@
       "match": "substring"
     },
     {
+      "name": "R-Genex",
+      "match": "token"
+    },
+    {
       "name": "R.B.",
       "match": "token"
     },
@@ -1668,11 +1891,27 @@
       "match": "token"
     },
     {
+      "name": "Rank-Down-Magic",
+      "match": "token"
+    },
+    {
       "name": "Rank-Up-Magic",
       "match": "token"
     },
     {
+      "name": "Reactor",
+      "match": "token"
+    },
+    {
+      "name": "Rebellion",
+      "match": "token"
+    },
+    {
       "name": "Recipe",
+      "match": "token"
+    },
+    {
+      "name": "Red Dragon Archfiend",
       "match": "token"
     },
     {
@@ -1712,6 +1951,14 @@
       "match": "substring"
     },
     {
+      "name": "Ritual Beast Tamer",
+      "match": "suffix"
+    },
+    {
+      "name": "Ritual Beast Ulti",
+      "match": "token"
+    },
+    {
       "name": "Roid",
       "match": "substring"
     },
@@ -1749,6 +1996,14 @@
     },
     {
       "name": "SPYRAL",
+      "match": "token"
+    },
+    {
+      "name": "SPYRAL GEAR",
+      "match": "token"
+    },
+    {
+      "name": "SPYRAL MISSION",
       "match": "token"
     },
     {
@@ -1800,11 +2055,23 @@
       "match": "token"
     },
     {
+      "name": "Shark Drake",
+      "match": "token"
+    },
+    {
+      "name": "Shien",
+      "match": "token"
+    },
+    {
       "name": "Shining Sarcophagus",
       "match": "token"
     },
     {
       "name": "Shiranui",
+      "match": "token"
+    },
+    {
+      "name": "Shiranui Spectralsword",
       "match": "token"
     },
     {
@@ -1832,6 +2099,10 @@
       "match": "token"
     },
     {
+      "name": "Skull Guardian",
+      "match": "token"
+    },
+    {
       "name": "Skull Servant",
       "match": "token"
     },
@@ -1845,6 +2116,14 @@
     },
     {
       "name": "Skyblaster",
+      "match": "token"
+    },
+    {
+      "name": "Skyscraper",
+      "match": "token"
+    },
+    {
+      "name": "Smile",
       "match": "token"
     },
     {
@@ -1869,6 +2148,26 @@
     },
     {
       "name": "Spirit Message",
+      "match": "token"
+    },
+    {
+      "name": "Spiritual Beast",
+      "match": "token"
+    },
+    {
+      "name": "Spiritual Earth Art",
+      "match": "token"
+    },
+    {
+      "name": "Spiritual Fire Art",
+      "match": "token"
+    },
+    {
+      "name": "Spiritual Water Art",
+      "match": "token"
+    },
+    {
+      "name": "Spiritual Wind Art",
       "match": "token"
     },
     {
@@ -1912,6 +2211,10 @@
       "match": "token"
     },
     {
+      "name": "Subterror Behemoth",
+      "match": "token"
+    },
+    {
       "name": "Sunavalon",
       "match": "token"
     },
@@ -1932,7 +2235,27 @@
       "match": "prefix"
     },
     {
+      "name": "Super Quantal Mech Beast",
+      "match": "token"
+    },
+    {
+      "name": "Super Quantum",
+      "match": "token"
+    },
+    {
       "name": "Superheavy Samurai",
+      "match": "token"
+    },
+    {
+      "name": "Superheavy Samurai Soul",
+      "match": "prefix"
+    },
+    {
+      "name": "Supreme King Dragon",
+      "match": "token"
+    },
+    {
+      "name": "Supreme King Gate",
       "match": "token"
     },
     {
@@ -2001,6 +2324,10 @@
     },
     {
       "name": "The Weather",
+      "match": "token"
+    },
+    {
+      "name": "The Winged Dragon of Ra",
       "match": "token"
     },
     {
@@ -2092,6 +2419,10 @@
       "match": "token"
     },
     {
+      "name": "Unchained Soul",
+      "match": "token"
+    },
+    {
       "name": "Ursarctic",
       "match": "token"
     },
@@ -2132,6 +2463,10 @@
       "match": "token"
     },
     {
+      "name": "Vehicroid",
+      "match": "token"
+    },
+    {
       "name": "Vendread",
       "match": "substring"
     },
@@ -2148,6 +2483,10 @@
       "match": "token"
     },
     {
+      "name": "Virtual World Gate",
+      "match": "token"
+    },
+    {
       "name": "Visas",
       "match": "token"
     },
@@ -2161,6 +2500,10 @@
     },
     {
       "name": "Void",
+      "match": "token"
+    },
+    {
+      "name": "Void Ogre Dragon",
       "match": "token"
     },
     {
@@ -2184,6 +2527,14 @@
       "match": "token"
     },
     {
+      "name": "Welcome Labrynth",
+      "match": "suffix"
+    },
+    {
+      "name": "White Aura",
+      "match": "token"
+    },
+    {
       "name": "White Forest",
       "match": "token"
     },
@@ -2192,11 +2543,23 @@
       "match": "token"
     },
     {
+      "name": "White Night",
+      "match": "token"
+    },
+    {
       "name": "Wind-Up",
       "match": "token"
     },
     {
       "name": "Windwitch",
+      "match": "token"
+    },
+    {
+      "name": "Winged Kuriboh",
+      "match": "token"
+    },
+    {
+      "name": "Wingman",
       "match": "token"
     },
     {
@@ -2244,6 +2607,14 @@
       "match": "prefix"
     },
     {
+      "name": "ZS -",
+      "match": "token"
+    },
+    {
+      "name": "ZW -",
+      "match": "suffix"
+    },
+    {
       "name": "Zefra",
       "match": "prefix"
     },
@@ -2262,6 +2633,10 @@
     {
       "name": "Zubaba",
       "match": "substring"
+    },
+    {
+      "name": "sprout",
+      "match": "suffix"
     }
   ]
 }
