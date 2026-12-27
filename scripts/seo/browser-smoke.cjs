@@ -89,6 +89,15 @@ function observeStartup(expected) {
     };
 }
 
+// Hold Program.Main after the runtime starts, before RunAsync can render HeadOutlet.
+function pauseFirstRender() {
+    const read = window.ygoLocale.getStartup;
+    window.ygoLocale.getStartup = () => new Promise(resolve => {
+        window.ygoLocale.getStartup = read;
+        window.startupTrace.resume = () => resolve(read());
+    });
+}
+
 async function startup(browser, url, path, initial, german) {
     const page = await browser.newPage(german
         ? { locale: 'de-DE', viewport: { width: 390, height: 844 }, colorScheme: 'dark' }
@@ -109,9 +118,18 @@ async function startup(browser, url, path, initial, german) {
             assert.equal(await page.locator('.header-navigation').isVisible(), false, 'no flash of English labels');
         } else {
             await readable(page, path);
+            await page.evaluate(pauseFirstRender);
         }
     } finally {
         release();
+    }
+
+    if (!german) {
+        // Wait for the prerenderer's actual fallback cleanup, even on a slow runner.
+        await page.waitForFunction(() => window.startupTrace.resume && ![...document.head.childNodes]
+            .some(node => node.nodeType === Node.COMMENT_NODE && node.data.includes('PRERENDERING-HEADOUTLET')));
+        assert.deepEqual(await metadata(page), initial[path], 'the static head survives a stalled first render');
+        await page.evaluate(() => window.startupTrace.resume());
     }
 
     await page.waitForFunction(() => !document.documentElement.classList.contains('app-loading')
@@ -143,12 +161,13 @@ async function startup(browser, url, path, initial, german) {
     await page.close();
 }
 
-async function blockedRuntime(browser, url) {
+async function blockedRuntime(browser, url, initial) {
     const page = await browser.newPage({ locale: 'de-DE' });
     await page.route(runtime, route => route.abort());
     await page.goto(url + '/help');
     await page.locator('#blazor-error-ui').waitFor();
     assert.equal(await page.getByRole('progressbar').count(), 0);
+    assert.deepEqual(await metadata(page), initial['/help']);
     await readable(page, '/help');
     await page.close();
 }
@@ -164,8 +183,8 @@ async function main() {
             await startup(browser, url, path, initial, false);
             await startup(browser, url, path, initial, true);
         }
-        await blockedRuntime(browser, url);
-        console.log('Published SEO passed on / and /help with JavaScript off, paused and blocked WASM, localized startup and client navigation.');
+        await blockedRuntime(browser, url, initial);
+        console.log('Published SEO passed on / and /help with JavaScript off, paused and blocked WASM, delayed first render, localized startup and client navigation.');
     } finally {
         await browser.close();
         local?.server.close();
