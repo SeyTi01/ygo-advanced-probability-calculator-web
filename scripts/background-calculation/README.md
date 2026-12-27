@@ -37,8 +37,9 @@ For a focused check, invoke a child script listed below with the same `<publishe
 The serial entrypoint fails on the first failed child and runs:
 
 - `../seo/browser-smoke.cjs` checks the prerendered calculator and Help with
-  JavaScript off, a paused or failed WebAssembly download, English and German
-  startup, canonical continuity and metadata after client navigation.
+  JavaScript off, a paused or failed WebAssembly download, a first render
+  delayed past prerender cleanup, English and German startup, canonical
+  continuity and metadata after client navigation.
 - `integration-smoke.cjs`: actual production worker bootstrap, optimized WASM,
   request decoding, all four UI modes and rational total/combo/group binding.
   A separate inspection rejects benchmark probes in the published worker exports.
