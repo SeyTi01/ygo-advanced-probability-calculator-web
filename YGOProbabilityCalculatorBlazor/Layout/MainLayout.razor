@@ -22,7 +22,7 @@
                             <label for="language-preference" class="visually-hidden">@UiText.Get("Language.Label")</label>
                             <select @key="_languageControlVersion" id="language-preference" class="form-select preference-select" aria-label="@UiText.Get("Language.Label")"
                                     title="@UiText.Format("Preference.Current", UiText.Get("Language.Label"), LanguagePreferenceLabel)"
-                                    value="@LanguagePreference" disabled="@(_switching || !_languageReady || _languageWorkspace.Restoring)" @onchange="ChangeLanguage">
+                                    value="@LanguagePreference" disabled="@(!RendererInfo.IsInteractive || _switching || !_languageReady || _languageWorkspace.Restoring)" @onchange="ChangeLanguage">
                                 <option value="system">&nbsp;&nbsp;&nbsp;@UiText.Get("Ui.System")&nbsp;&nbsp;&nbsp;</option>
                                 @foreach (ProductionLocale locale in LocalePreference.Available) {
                                     <option value="@locale.Id">&nbsp;&nbsp;&nbsp;@locale.Name&nbsp;&nbsp;&nbsp;</option>
@@ -39,6 +39,7 @@
                         <label class="visually-hidden" for="theme-preference">@(UiText.Get("Ui.ColorThemePreference"))</label>
                         <select id="theme-preference"
                                 class="form-select preference-select"
+                                disabled="@(!RendererInfo.IsInteractive)"
                                 aria-label="@(UiText.Get("Ui.ColorThemePreference"))"
                                 title="@UiText.Format("Preference.Current", UiText.Get("Ui.ColorThemePreference"), ThemePreferenceLabel)"
                                 value="@ThemePreference"
@@ -68,6 +69,9 @@
         </div>
 
         <article class="content">
+            @if (IsCalculatorPage) {
+                <StartupOverview />
+            }
             @if (_languageError is not null) {
                 <div class="alert alert-warning mt-2" role="alert">@_languageError
                     @if (_hasHandoff) {
@@ -167,7 +171,7 @@
                 _languageWorkspace.Finish();
             }
             catch (Exception ex) { _languageError = UiText.Format("Language.RestoreFailed", ex.Message); }
-            await JSRuntime.InvokeVoidAsync("ygoLocale.show");
+            await JSRuntime.InvokeVoidAsync("showInteractiveApp");
             StateHasChanged();
         }
         if (!firstRender) { return; }

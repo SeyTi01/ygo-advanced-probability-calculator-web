@@ -92,37 +92,52 @@ a:hover, .btn-link:hover {
     content: "An error has occurred."
 }
 
-.loading-progress {
-    position: relative;
+.startup-progress, .startup-overview {
+    display: none;
+}
+
+.app-loading .startup-progress {
     display: block;
-    width: 8rem;
-    height: 8rem;
-    margin: 20vh auto 1rem auto;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 4px;
+    pointer-events: none;
+    background: var(--app-loader-track);
 }
 
-.loading-progress circle {
-    fill: none;
-    stroke: var(--app-loader-track);
-    stroke-width: 0.6rem;
-    transform-origin: 50% 50%;
-    transform: rotate(-90deg);
+.startup-progress::before {
+    content: "";
+    display: block;
+    height: 100%;
+    width: max(5%, var(--blazor-load-percentage, 0%));
+    background: var(--app-loader-progress);
 }
 
-.loading-progress circle:last-child {
-    stroke: var(--app-loader-progress);
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
+.locale-pending .top-row-controls,
+.locale-pending .content {
+    visibility: hidden;
 }
 
-.loading-progress-text {
-    position: absolute;
-    text-align: center;
-    font-weight: bold;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+.locale-pending .startup-overview,
+.locale-pending .help-introduction h1 {
+    visibility: visible;
 }
 
-.loading-progress-text:after {
-    content: var(--blazor-load-percentage-text, "Loading");
+.locale-pending .startup-overview {
+    display: block;
+    max-width: var(--app-workspace-width);
+    margin: var(--app-content-top-spacing) auto 0;
+}
+
+.locale-pending .help-introduction .startup-overview {
+    margin: 0;
+}
+
+.locale-pending .calculator-route,
+.locale-pending .help-introduction ~ *,
+.locale-pending .help-introduction > :is(.example-session-action, p:not(.startup-overview)) {
+    display: none;
 }
 
 code {

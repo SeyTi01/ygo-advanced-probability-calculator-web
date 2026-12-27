@@ -41,6 +41,7 @@ public sealed class CalculatorEditorTestCardProperties : CalculatorEditorTestBas
             Mock<IFileService> files = new();
             files.Setup(service => service.ReadAllTextAsync("sample-data/example_session_state.json")).ReturnsAsync(legacy);
             context.Services.AddSingleton(files.Object);
+            context.SetRendererInfo(new("WebAssembly", true));
             IRenderedComponent<YGOProbabilityCalculatorBlazor.Pages.Help> help = context.RenderComponent<YGOProbabilityCalculatorBlazor.Pages.Help>();
             await Button(help, "Try It with Example Data").ClickAsync(new());
             Assert.That(context.Services.GetRequiredService<IPendingSessionService>().PendingSession, Is.Not.Null);
@@ -107,6 +108,7 @@ public sealed class CalculatorEditorTestCardProperties : CalculatorEditorTestBas
         offline.Setup(service => service.EnsureLocalizedCardNamesAsync(It.IsAny<IReadOnlyList<Card>>())).Returns(Task.CompletedTask);
         context.Services.AddSingleton(files.Object);
         context.Services.AddSingleton(offline.Object);
+        context.SetRendererInfo(new("WebAssembly", true));
         IRenderedComponent<YGOProbabilityCalculatorBlazor.Pages.Help> help = context.RenderComponent<YGOProbabilityCalculatorBlazor.Pages.Help>();
         await Button(help, "Try It with Example Data").ClickAsync(new());
         IRenderedComponent<ProbabilityCalculatorComponent> cut = context.RenderComponent<ProbabilityCalculatorComponent>();

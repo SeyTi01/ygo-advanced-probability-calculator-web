@@ -23,6 +23,7 @@ public sealed class CalculatorNavigationTest : CalculatorEditorTestBase {
         _files = new();
         context.Services.AddSingleton(_files.Object);
         context.Services.AddSingleton<LocalePreference>();
+        context.SetRendererInfo(new("WebAssembly", true));
     }
 
     private IRenderedComponent<App> RenderApp(SessionState? session = null) {
