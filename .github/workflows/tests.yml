@@ -94,6 +94,14 @@ jobs:
       - name: Verify published SEO HTML
         run: sh scripts/verify-published-seo.sh
 
+      - name: Verify prerendered pages and browser handover
+        env:
+          NODE_PATH: ${{ runner.temp }}/seo-browser/node_modules
+          YGO_BROWSER_CHANNEL: chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/seo-browser" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          node scripts/seo/browser-smoke.cjs YGOProbabilityCalculatorBlazor/bin/Release/net10.0/publish/wwwroot
+
   test:
     name: Full test suite
     needs: [unit, published-site]

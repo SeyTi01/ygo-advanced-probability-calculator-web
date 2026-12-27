@@ -61,7 +61,11 @@ They retain native keyboard/touch selection, accessible labels and current-choic
 tooltips. Language is not a calculation setting. Clearing browser data resets the
 preference to System.
 
-The head script `js/locale.js` fetches the small registry before
+Published pages include a `StartupOverview` template built from the embedded
+registry and the existing translated Help introduction. After parsing the app
+root, `js/locale.js` resolves the language from that template without a network
+round trip. The development server has no prerendered template and fetches
+`localization/locales.json` instead. Both paths resolve before
 `Blazor.start({ applicationCulture })` (autostart is disabled). Program sets
 only the UI culture before `RunAsync`. .NET 10 loads satellites for **both**
 CurrentCulture and CurrentUICulture, so the browser numeric culture is retained
@@ -71,14 +75,18 @@ configured. This prevents an unselected numeric-language satellite download,
 while retaining existing decimal formatting and invariant serialization.
 See the [Blazor startup culture documentation](https://learn.microsoft.com/en-us/aspnet/core/blazor/globalization-localization?view=aspnetcore-10.0#statically-set-the-client-side-culture).
 
-Static `/` and `/help` HTML, canonical routes and SEO remain English. A head-time
-visibility gate hides prerendered app labels until resolution; English immediately
-reveals its canonical HTML. For a non-English preference it keeps that HTML hidden
-until the correctly initialized interactive layout is ready. The document language
-then changes with the interactive UI. This does not translate or replace SEO
-metadata. JavaScript-disabled crawlers/readers retain canonical English HTML.
-Startup errors reveal the existing runtime-error UI. UI translations remain
-.resx satellites selected by startup; localized card names load separately on demand.
+Both `/` and `/help` serve English HTML, canonical links and social metadata.
+The application title and progress bar stay visible during language resolution.
+English startup shows the prerendered page. Other languages and pending
+workspace restorations show the selected introduction in place of the English
+controls until the layout completes the handoff. The document language and
+Help tab title then follow the interactive UI. Only the selected UI satellite
+loads and localized card names still load separately on demand.
+
+The static calculator is inert. Native navigation links and Help disclosures
+work even without JavaScript, and topics opened during startup stay open.
+If the runtime fails to load, the English page remains available with a reload
+action. The progress bar is absent when scripting is disabled.
 
 ## Language reload and accepted workspace
 

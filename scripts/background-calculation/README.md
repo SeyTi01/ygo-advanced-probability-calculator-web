@@ -1,6 +1,7 @@
 # Background calculation verification
 
-The ordinary CI suite runs .NET tests and `node --test`. Browser smokes are separate checks against a published application, using the commands below.
+CI runs .NET tests, `node --test`, and the focused published SEO checks below.
+The full browser smoke set runs separately against a published application.
 `owner.test.mjs`, `transport.test.mjs`,
 `worker-policy.test.mjs`, and `fast-deadline.test.mjs` use fake workers, explicit
 messages and mocked timers for ownership, late responses, deadlines and recovery.
@@ -35,6 +36,9 @@ For a focused check, invoke a child script listed below with the same `<publishe
 
 The serial entrypoint fails on the first failed child and runs:
 
+- `../seo/browser-smoke.cjs` checks the prerendered calculator and Help with
+  JavaScript off, a paused or failed WebAssembly download, English and German
+  startup, canonical continuity and metadata after client navigation.
 - `integration-smoke.cjs`: actual production worker bootstrap, optimized WASM,
   request decoding, all four UI modes and rational total/combo/group binding.
   A separate inspection rejects benchmark probes in the published worker exports.
@@ -77,6 +81,10 @@ dotnet test YGOProbabilityCalculatorBlazorTest/YGOProbabilityCalculatorBlazorTes
 ```
 
 The POSIX wrapper is `bash scripts/verify-published-seo.sh <published-wwwroot>`. Optional HTTP checks use `YGO_SEO_BASE_URL`, or the wrapper's second argument, to identify a local Pages server or matching preview. Static HTML checks require no browser installation.
+
+With the browser setup above, run `node scripts/seo/browser-smoke.cjs <published-wwwroot>`
+against the same output. Setting `YGO_SEO_BASE_URL` directs this check to that
+origin instead. CI runs both checks on the Release publish.
 
 ## Frozen worker regression
 

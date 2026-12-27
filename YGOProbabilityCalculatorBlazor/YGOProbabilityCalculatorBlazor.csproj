@@ -21,6 +21,8 @@
         <BlazorWasmPrerenderingUrlPathToExplicitFetch>/help</BlazorWasmPrerenderingUrlPathToExplicitFetch>
         <!-- Cloudflare Pages serves help.html directly at the canonical /help URL. -->
         <BlazorWasmPrerenderingOutputStyle>AppendHtmlExtension</BlazorWasmPrerenderingOutputStyle>
+        <!-- Leave native Help links and disclosures usable before WebAssembly starts. -->
+        <BlazorWasmPrerenderingDeleteLoadingContents>true</BlazorWasmPrerenderingDeleteLoadingContents>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -31,7 +33,7 @@
     <ItemGroup>
         <EmbeddedResource Include="wwwroot/localization/locales.json" LogicalName="ProductionLocales.json" />
         <CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)deployment-channel.txt" />
-        <PackageReference Include="BlazorWasmPreRendering.Build" Version="10.0.0" PrivateAssets="all"/>
+        <PackageReference Include="BlazorWasmPreRendering.Build" Version="10.0.2" PrivateAssets="all"/>
         <PackageReference Include="CardProbability.Engine" Version="1.1.0"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.12"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.12" PrivateAssets="all"/>

@@ -19,8 +19,7 @@
     <base href="/"/>
     <meta name="color-scheme" content="light dark"/>
     <script src="js/theme.js"></script>
-    <style>html.locale-pending #app { visibility: hidden; }</style>
-    <script src="js/locale.js"></script>
+    <script>document.documentElement.classList.add('app-loading', 'locale-pending');</script>
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css"/>
     <link rel="stylesheet" href="css/app.css"/>
     <link rel="stylesheet" href="css/layout.css"/>
@@ -36,30 +35,26 @@
 </head>
 
 <body>
+<div class="startup-progress" role="progressbar" aria-label="Loading calculator" lang="en"></div>
+<noscript>
+    <p class="container mt-3">Calculations require JavaScript. You can still read the <a href="/help">Help topics</a>.</p>
+</noscript>
 <div id="app">
-    <svg class="loading-progress">
-        <circle r="40%" cx="50%" cy="50%"/>
-        <circle r="40%" cx="50%" cy="50%"/>
-    </svg>
-    <div class="loading-progress-text"></div>
+    <div class="top-row text-center py-3 h3">Yu-Gi-Oh! Advanced Probability Calculator</div>
 </div>
 
-<div id="blazor-error-ui">
-    An unhandled error has occurred.
+<div id="blazor-error-ui" role="alert" lang="en">
+    <span class="error-message">An unhandled error has occurred.</span>
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+<script src="js/locale.js"></script>
 <script src="js/session-recovery.js"></script>
 <script src="js/session-sharing.js"></script>
 <script src="js/session-loading.js"></script>
 <script src="js/workspace-menus.js"></script>
 <script src="_framework/blazor.webassembly.js" autostart="false"></script>
-<script>
-    ygoLocale.ready.then(applicationCulture => Blazor.start({ applicationCulture })).catch(() => {
-        ygoLocale.show();
-        document.getElementById('blazor-error-ui').style.display = 'block';
-    });
-</script>
+<script src="js/startup.js"></script>
 <script>
     const downloadFileFromStream = (fileName, base64String) => {
         const link = document.createElement('a');

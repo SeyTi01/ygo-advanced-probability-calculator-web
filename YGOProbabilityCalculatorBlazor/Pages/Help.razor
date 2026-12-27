@@ -38,9 +38,10 @@
 <div class="help-content mt-4">
     <section class="help-introduction">
         <h1>@UiText.Get("Ui.YuGiOhAdvancedProbabilityCalculator") <small class="text-muted">@ProjectConstants.DisplayVersion</small></h1>
+        <StartupOverview />
         <p>@UiText.Get("Help.Introduction.Overview")</p>
         <div class="example-session-action">
-            <button class="btn btn-primary" disabled="@_loadingExample" @onclick="LoadExampleSession">@UiText.Get("Help.TryExample")</button>
+            <button class="btn btn-primary" disabled="@(!RendererInfo.IsInteractive || _loadingExample)" @onclick="LoadExampleSession">@UiText.Get("Help.TryExample")</button>
             <div class="example-session-status">
                 <SessionLoadingStatus RequestVersion="@(_loadingExample ? 1L : null)" />
             </div>

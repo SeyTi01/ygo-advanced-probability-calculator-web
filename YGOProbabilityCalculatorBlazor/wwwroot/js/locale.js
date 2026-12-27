@@ -30,18 +30,21 @@
         storage.removeItem(key);
         if (storage.getItem(key) !== null) throw new Error('Storage did not retain the language change.');
     };
-    root.document?.documentElement.classList.add('locale-pending');
-    const ready = root.fetch ? root.fetch('localization/locales.json', { cache: 'no-cache' })
+    // Published routes include the embedded registry and a short localized introduction.
+    // The development server has no prerendered markup.
+    const template = root.document?.querySelector('#startup-locales');
+    const ready = template ? Promise.resolve([...template.content.children].map(element => ({
+        id: element.lang, name: element.dataset.name
+    }))) : root.fetch('localization/locales.json', { cache: 'no-cache' })
         .then(response => { if (!response.ok) throw new Error(); return response.json(); })
-        .then(value => {
-            if (!Array.isArray(value) || !value.some(item => item.id === 'en')
-                || value.some(item => !/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(item.id) || typeof item.name !== 'string')) throw new Error();
+        .catch(() => null);
+    const initialized = ready.then(value => {
+        if (Array.isArray(value) && value.some(item => item?.id === 'en')
+            && value.every(item => /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(item?.id) && typeof item.name === 'string')) {
             locales = value;
-        }).catch(() => {}) : Promise.resolve();
-    const initialized = ready.then(() => {
+        }
         preference = matchLocale(read()) ?? 'system';
         locale = resolve(preference, root.navigator?.languages);
-        if (locale === 'en') root.document?.documentElement.classList.remove('locale-pending');
         try {
             const raw = root.sessionStorage.getItem(handoffKey);
             if (raw) {
@@ -52,13 +55,17 @@
                     && typeof record.id === 'string' && (record.workspace === null || typeof record.workspace === 'string');
                 record.claimed = true;
                 checkedWrite(root.sessionStorage, handoffKey, JSON.stringify(record));
-                if (eligible) {
-                    handoff = record;
-                    root.document?.documentElement.classList.add('locale-pending');
-                }
+                if (eligible) handoff = record;
                 // Unrelated visits never replay a record; leave it recoverable in tab storage.
             }
         } catch { /* Disabled storage must not block ordinary startup. */ }
+        if (locale === 'en' && !handoff) {
+            root.document?.documentElement.classList.remove('locale-pending');
+        } else {
+            root.document?.documentElement.classList.add('locale-pending');
+            const overview = template?.content.querySelector(`[lang="${locale}"]`);
+            if (overview) template.replaceWith(overview);
+        }
         return locale;
     });
     root.ygoLocale = {
@@ -69,10 +76,6 @@
         getHandoff: () => handoff,
         hasHandoff() {
             try { return root.sessionStorage.getItem(handoffKey) !== null; } catch { return false; }
-        },
-        show() {
-            root.document.documentElement.lang = locale;
-            root.document.documentElement.classList.remove('locale-pending');
         },
         downloadHandoff() {
             const raw = root.sessionStorage.getItem(handoffKey);

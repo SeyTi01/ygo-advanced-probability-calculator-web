@@ -9,14 +9,20 @@ using YGOProbabilityCalculatorBlazorTest.Localization;
 namespace YGOProbabilityCalculatorBlazorTest.Components;
 
 public class ThemePreferenceTest {
+    private static Bunit.TestContext CreateContext() {
+        Bunit.TestContext context = new();
+        context.SetRendererInfo(new("WebAssembly", true));
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        return context;
+    }
+
     [TestCase(null, "system")]
     [TestCase("system", "system")]
     [TestCase("invalid", "system")]
     [TestCase("ja", "ja")]
     public void HeaderRestoresTheLanguagePreferenceSeparatelyFromTheResolvedLanguage(string? stored, string expected) {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.JSInterop.Setup<string>("ygoLocale.getPreference").SetResult(stored!);
 
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
@@ -31,9 +37,7 @@ public class ThemePreferenceTest {
     [TestCase("ja", "system")]
     public async Task LanguagePreferenceChangesPersistEvenWhenTheResolvedLanguageIsUnchanged(string stored, string next) {
         using PresentationLocale locale = new("en", production: true);
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.JSInterop.Setup<string>("ygoLocale.getPreference").SetResult(stored);
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/help");
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
@@ -47,9 +51,7 @@ public class ThemePreferenceTest {
 
     [Test]
     public async Task AnUnfinishedEditKeepsThePreviousLanguagePreferenceSelected() {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.JSInterop.Setup<string>("ygoLocale.getPreference").SetResult("ja");
         context.JSInterop.Setup<bool>("ygoLocale.hasPendingEdits").SetResult(true);
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
@@ -68,9 +70,7 @@ public class ThemePreferenceTest {
     [TestCase("invalid", "system")]
     [TestCase(null, "system")]
     public void HeaderRestoresBrowserPreference(string? storedPreference, string expectedPreference) {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.JSInterop.Setup<string>("ygoTheme.getPreference").SetResult(storedPreference!);
 
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
@@ -83,9 +83,7 @@ public class ThemePreferenceTest {
 
     [Test]
     public async Task ChangingThemePreferencePersistsThroughJavaScript() {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.JSInterop.Setup<string>("ygoTheme.getPreference").SetResult("system");
 
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
@@ -99,9 +97,7 @@ public class ThemePreferenceTest {
 
     [Test]
     public void CalculatorHeaderUsesItsSinglePageHeading() {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
 
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>();
 
@@ -116,9 +112,7 @@ public class ThemePreferenceTest {
     [TestCase("/help/?from=search")]
     [TestCase("/help#examples")]
     public void HelpHeaderDoesNotDuplicateItsContentHeading(string path) {
-        using Bunit.TestContext context = new();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<CalculatorWorkspace>();
+        using Bunit.TestContext context = CreateContext();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo(path);
 
         IRenderedComponent<MainLayout> cut = context.RenderComponent<MainLayout>(parameters => parameters.Add(
