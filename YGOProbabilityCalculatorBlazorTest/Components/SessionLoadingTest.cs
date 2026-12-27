@@ -45,6 +45,7 @@ public class SessionLoadingTest {
         _context.Services.AddSingleton(_catalog.Object);
         _context.Services.AddSingleton(_files.Object);
         _context.Services.AddSingleton(_imports.Object);
+        _context.SetRendererInfo(new("WebAssembly", true));
         _sessions = _context.Services.GetRequiredService<ISessionService>();
     }
 

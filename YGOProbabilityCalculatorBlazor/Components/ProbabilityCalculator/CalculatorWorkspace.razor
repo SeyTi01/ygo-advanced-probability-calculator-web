@@ -1,5 +1,5 @@
 @if (_calculatorVisited) {
-    <div class="calculator-route" hidden="@(!Active)">
+    <div class="calculator-route" hidden="@(!Active)" inert="@(!RendererInfo.IsInteractive)">
         <ProbabilityCalculatorComponent Active="Active" />
     </div>
 }

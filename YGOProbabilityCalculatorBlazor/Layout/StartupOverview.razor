@@ -1,0 +1,9 @@
+@using System.Globalization
+
+@if (!RendererInfo.IsInteractive) {
+    <template id="startup-locales">
+        @foreach (ProductionLocale locale in LocalePreference.Available) {
+            <p class="startup-overview" lang="@locale.Id" data-name="@locale.Name">@UiText.Get(UiText.Resources, "Help.Introduction.Overview", CultureInfo.GetCultureInfo(locale.Id))</p>
+        }
+    </template>
+}
